@@ -80,7 +80,10 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
             child: const Text('Batal'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.merah),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.merah,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Keluar'),
           ),

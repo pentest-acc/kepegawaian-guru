@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:kepegawaian_guru/config/app_colors.dart';
 import 'package:kepegawaian_guru/config/app_theme.dart';
 import 'package:kepegawaian_guru/models/pengguna.dart';
 import 'package:kepegawaian_guru/screens/admin/dashboard_admin_screen.dart';
@@ -19,6 +20,9 @@ Widget bungkus(Widget halaman) =>
 
 /// Server palsu untuk API profil, pengaturan akun, dan Beranda.
 class ServerProfilPalsu {
+  /// Jam server untuk absen/hari_ini.php (pengingat di Beranda).
+  String jamServer = '07:20:00';
+
   final List<http.Request> permintaan = [];
 
   Map<String, dynamic> pengguna = Map.of(jsonGuruContoh);
@@ -117,7 +121,7 @@ class ServerProfilPalsu {
       return responJson(200, true, 'Akun dikeluarkan dari perangkat tersebut.');
     }
     if (path.endsWith('absen/hari_ini.php')) {
-      return responJson(200, true, 'ok', jsonHariIniContoh());
+      return responJson(200, true, 'ok', jsonHariIniContoh(jam: jamServer));
     }
     if (path.endsWith('info/daftar.php')) {
       return responJson(200, true, 'ok', {'info': <Object>[]});
@@ -462,10 +466,13 @@ void main() {
   group('Beranda & Dashboard', () {
     Future<ServerProfilPalsu> bukaBeranda(
       WidgetTester tester,
-      Map<String, dynamic> pengguna,
-    ) async {
+      Map<String, dynamic> pengguna, {
+      String jam = '07:20:00',
+    }) async {
       layarHp(tester);
-      final server = ServerProfilPalsu()..pengguna = Map.of(pengguna);
+      final server = ServerProfilPalsu()
+        ..pengguna = Map.of(pengguna)
+        ..jamServer = jam;
       await tester.pumpWidget(
         bungkus(
           BerandaScreen(
@@ -495,6 +502,23 @@ void main() {
       await tester.tap(find.byTooltip('Profil'));
       await tester.pumpAndSettle();
       expect(find.text('NIY 12345678910'), findsOneWidget);
+    });
+
+    testWidgets('absen berikutnya: tulisan tombol terbaca (kontras)', (
+      tester,
+    ) async {
+      await bukaBeranda(tester, jsonGuruContoh, jam: '06:30:00');
+      expect(find.text('Absen berikutnya'), findsOneWidget);
+
+      // Warna tulisan tombol "Lihat" tidak boleh sama dengan latarnya
+      final tombol = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Lihat'),
+      );
+      final latar = tombol.style!.backgroundColor!.resolve({});
+      final tulisan = tombol.style!.foregroundColor!.resolve({});
+      expect(latar, isNot(tulisan));
+      expect(latar, AppColors.biru);
+      expect(tulisan, AppColors.navy);
     });
 
     testWidgets('pengingat dimatikan: kartu tidak tampil', (tester) async {

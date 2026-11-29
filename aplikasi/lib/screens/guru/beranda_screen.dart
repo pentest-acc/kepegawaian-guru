@@ -954,10 +954,13 @@ class _KartuPengingat extends StatelessWidget {
               padding: const EdgeInsets.only(left: 8),
               child: FilledButton(
                 onPressed: onAbsen,
+                // Warna latar & tulisan dibuat kontras agar teks tombol
+                // selalu terbaca (oranye/navy saat absen, biru/navy saat lihat)
                 style: FilledButton.styleFrom(
                   backgroundColor: pengingat.jenis == JenisPengingat.sekarang
                       ? warna
-                      : AppColors.navy,
+                      : AppColors.biru,
+                  foregroundColor: AppColors.navy,
                   minimumSize: const Size(0, 40),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),

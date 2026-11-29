@@ -119,6 +119,7 @@ class _DetailCutiAdminScreenState extends State<DetailCutiAdminScreen> {
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: setujui ? AppColors.hijau : AppColors.merah,
+              foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(setujui ? 'Ya, setujui' : 'Ya, tolak'),
@@ -356,6 +357,7 @@ class _DetailCutiAdminScreenState extends State<DetailCutiAdminScreen> {
                   onPressed: () => _proses(setujui: true),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.hijau,
+                    foregroundColor: Colors.white,
                     minimumSize: const Size(0, 50),
                   ),
                   icon: const Icon(Icons.check_rounded),

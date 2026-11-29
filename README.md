@@ -156,7 +156,7 @@ kepegawaian-guru/
 ├── backend/      -> API PHP (lihat backend/README.md)
 ├── database/     -> file SQL + ERD & Kamus Data (lihat database/README.md)
 ├── docker/       -> resep Docker (backend PHP & aplikasi web)
-├── docs/         -> gambar panduan
+├── docs/         -> gambar panduan + screenshot semua halaman (docs/screenshot)
 ├── docker-compose.yml -> daftar layanan Docker (backend, MySQL, phpMyAdmin)
 └── .vscode/      -> konfigurasi tombol Run (F5) di VS Code
 ```

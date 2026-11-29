@@ -77,7 +77,9 @@ class TentangScreen extends StatelessWidget {
                 baris(
                   'Fitur',
                   'Info Kegiatan, Jadwal Mengajar, Absen per mapel, '
-                      'Riwayat Absen, Cuti/Izin, Profil & Pengaturan',
+                      'Riwayat Absen, Cuti/Izin, Profil & Pengaturan; admin: '
+                      'Dashboard, Data Guru, Kelola Info, Monitoring, '
+                      'Laporan PDF/Excel',
                 ),
                 baris('Server', ApiConfig.baseUrl),
               ],

@@ -134,9 +134,9 @@ Keterangan: **PK** = Primary Key, **FK** = Foreign Key, **UK** = Unique Key.
 | jabatan | VARCHAR(50) | Contoh: Guru Kelas, Wali Kelas |
 | unit | ENUM('KB','TK','SD') | Unit tempat mengajar (kosong untuk admin) |
 | jenis_kelamin | ENUM('L','P') | Laki-laki / Perempuan |
-| tempat_lahir, tanggal_lahir, alamat | VARCHAR / DATE / TEXT | Biodata (diisi di menu Profil) |
-| foto | VARCHAR(255) | Lokasi file foto profil |
-| notifikasi_aktif | BOOLEAN (TINYINT(1)) | Pengaturan notifikasi (1 = aktif) |
+| tempat_lahir, tanggal_lahir, alamat | VARCHAR / DATE / TEXT | Biodata (diisi sendiri di menu Profil; umur 17–80 tahun, alamat maks. 255 karakter) |
+| foto | VARCHAR(255) | Path foto profil di `backend/uploads/profil/` (folder tertutup, diambil lewat `api/profil/foto.php`). Nama file acak, berganti setiap foto diganti |
+| notifikasi_aktif | BOOLEAN (TINYINT(1)) | Pengingat absen di Beranda guru (1 = aktif), diatur di menu Pengaturan |
 | status | ENUM('aktif','nonaktif') | Akun nonaktif tidak bisa login |
 | dibuat_pada, diubah_pada | DATETIME | Waktu data dibuat/diubah |
 
@@ -147,7 +147,7 @@ Keterangan: **PK** = Primary Key, **FK** = Foreign Key, **UK** = Unique Key.
 | id_token | INT, PK | ID token |
 | id_pengguna | INT, FK → pengguna | Pemilik token |
 | token_hash | CHAR(64), UK | Hash SHA-256 dari token di aplikasi |
-| perangkat | VARCHAR(100) | Android / Web |
+| perangkat | VARCHAR(100) | Android / Web (ditampilkan di Pengaturan → Perangkat yang login) |
 | dibuat_pada | DATETIME | Waktu login |
 | kedaluwarsa_pada | DATETIME | Token tidak berlaku setelah waktu ini (default 30 hari) |
 
@@ -287,6 +287,8 @@ Admin bisa menambah banyak lokasi (mis. 3 gedung Yayasan yang terpencar) di menu
 | `migrasi/2026-11-23_sesi4c.sql` | Sesi 4c: absen **per mata pelajaran**. Tabel `absensi` lama (masuk/pulang harian) diganti nama menjadi `absensi_lama` dan dibuat tabel `absensi` baru; kolom `jadwal_mengajar.id_lokasi` (gedung) dan `pengaturan.buka_absen_menit`; tabel `jam_kerja_unit` dihapus. Jalankan setelah migrasi Sesi 4b. Aman dijalankan ulang |
 
 File migrasi hanya untuk database lama yang datanya ingin dipertahankan. Untuk instalasi baru cukup import `db_kepegawaian_guru.sql`.
+
+Sesi 7 (Profil & Pengaturan) juga tidak mengubah struktur database: kolom profil di tabel `pengguna` sudah ada sejak Sesi 1. Gagal memasukkan kata sandi lama saat ubah kata sandi dicatat di tabel `percobaan_login` dengan identitas `ubah_sandi:<id_pengguna>`.
 
 Sesi 6 (Cuti / Izin) juga tidak mengubah struktur database: tabel `cuti` dan kolom `pengaturan.kuota_cuti_tahunan` sudah disiapkan sejak Sesi 1.
 

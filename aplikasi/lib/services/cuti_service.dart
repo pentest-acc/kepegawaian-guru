@@ -4,14 +4,10 @@ import 'package:intl/intl.dart';
 
 import '../models/cuti.dart';
 import 'api_service.dart';
+import 'pemilih_foto.dart';
 
 /// Foto lampiran pengajuan (mis. foto surat dokter).
-class LampiranCuti {
-  const LampiranCuti({required this.bytes, required this.namaFile});
-
-  final Uint8List bytes;
-  final String namaFile;
-}
+typedef LampiranCuti = FotoTerpilih;
 
 /// Hasil mengirim / memproses pengajuan: data terbaru + pesan server.
 class HasilCuti {

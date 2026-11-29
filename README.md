@@ -18,8 +18,25 @@ Dikerjakan bertahap, mulai dari dasar seperti programmer pada umumnya.
 | **4** | **Absen per mata pelajaran** dengan kamera langsung + lokasi GPS saat foto diambil, **banyak lokasi absen** (lokasi terdekat terlihat oleh guru), gedung di jadwal mengajar; admin **Monitoring Absensi** (tanda warna & ubah kehadiran), **Lokasi Absen**, **Pengaturan Sistem** | ✅ Selesai |
 | **5** | **Riwayat Absen**: kalender setiap bulan dalam satu tahun ajaran (Semester Ganjil–Genap), hijau = hadir, merah = izin/sakit/cuti, detail absen per tanggal, rekap bulan & jam mengajar | ✅ Selesai |
 | **6** | **Cuti / Izin / Sakit**: pengajuan dengan pratinjau hari kerja & mapel yang ditinggalkan, kuota cuti tahunan, lampiran foto surat dokter, status; admin **Persetujuan Cuti** & **Riwayat Absen Guru** | ✅ Selesai |
-| 7 | Pengaturan & Profil | ⏳ Berikutnya |
-| 8+ | Halaman Admin: dashboard, data guru, kelola info, laporan PDF/Excel (kelola jadwal sudah dibuat di Sesi 3; monitoring absensi, lokasi & pengaturan absen di Sesi 4; persetujuan cuti & riwayat absen guru di Sesi 6) | ⏳ |
+| **7** | **Profil** (data pribadi & kontak, foto profil dari kamera/galeri, kelengkapan profil) & **Pengaturan** (ubah kata sandi, perangkat yang login, pengingat absen di Beranda, tentang aplikasi, keluar) — untuk guru & admin | ✅ Selesai |
+| 8+ | Halaman Admin: dashboard kehadiran, data guru, kelola info, laporan PDF/Excel (kelola jadwal sudah dibuat di Sesi 3; monitoring absensi, lokasi & pengaturan absen di Sesi 4; persetujuan cuti & riwayat absen guru di Sesi 6) | ⏳ Berikutnya |
+
+### Yang baru di Sesi 7
+
+- **Profil** — menu **Profil** di Beranda, atau ketuk foto/avatar di Beranda. Admin membukanya lewat ikon akun di kanan atas Dashboard.
+  1. **Foto profil**: ketuk foto atau ikon kamera, lalu pilih **Ambil foto dengan kamera**, **Pilih dari galeri**, atau **Hapus foto**. Foto langsung tampil di Beranda/Dashboard. Selama belum ada foto, yang tampil adalah inisial nama.
+  2. Data **Kepegawaian** (NIY, jabatan, unit, status akun) hanya bisa dilihat, karena diatur admin.
+  3. Data **Pribadi** (jenis kelamin, tempat & tanggal lahir, alamat) dan **Kontak** (email, nomor HP).
+  4. Kartu **"Profil X% lengkap"** menunjukkan data yang belum diisi, dengan tombol **Lengkapi**.
+  5. **Ubah Profil**: nama (tanpa gelar), gelar, jenis kelamin, tempat lahir, tanggal lahir, alamat, email, dan nomor HP. Aturannya sama seperti saat daftar akun (email tidak boleh sama dengan akun lain).
+- **Pengaturan** — menu **Pengaturan** di Beranda, atau ikon roda gigi di halaman Profil.
+  - **Ubah kata sandi**: wajib memasukkan kata sandi lama. Ada pilihan untuk sekaligus **mengeluarkan akun dari perangkat lain**. Salah memasukkan kata sandi lama 5 kali membuat fitur ini dikunci 15 menit.
+  - **Perangkat yang login**: daftar HP/browser yang sedang login (Android / Web), kapan login, dan sampai kapan berlaku. Perangkat lain bisa **dikeluarkan** satu per satu atau sekaligus.
+  - **Pengingat absen di Beranda** (khusus guru, bisa dimatikan): kartu di Beranda yang menunjukkan **"Saatnya absen"** untuk mapel yang bisa diabsen sekarang (dengan tombol **Absen**), **"Absen berikutnya"** beserta jam bukanya, atau **"Absen hari ini selesai"**. Kartu tidak muncul saat libur, cuti, atau tidak ada jadwal.
+  - **Tentang aplikasi**: versi aplikasi, fitur, dan alamat server yang dipakai (berguna untuk mengecek pengaturan IP Laragon).
+  - **Keluar**.
+- Foto profil bersifat pribadi: disimpan di `backend/uploads/profil` (tidak bisa dibuka langsung dan tidak ikut di-commit) dan hanya bisa diambil oleh pengguna yang sudah login.
+- Sesi 7 **tidak mengubah struktur database**: semua kolom profil (`foto`, `tempat_lahir`, `tanggal_lahir`, `alamat`, `notifikasi_aktif`) sudah ada di tabel `pengguna` sejak Sesi 1.
 
 ### Yang baru di Sesi 6
 
@@ -111,7 +128,7 @@ kepegawaian-guru/
 │   │   ├── config/     (alamat API, warna, tema, daftar halaman)
 │   │   ├── models/     (bentuk data, mis. Pengguna)
 │   │   ├── services/   (komunikasi ke API & penyimpanan sesi)
-│   │   ├── screens/    (halaman: splash, login, register, beranda, ...)
+│   │   ├── screens/    (halaman per bagian: auth, guru, admin, akun = profil & pengaturan, ...)
 │   │   ├── widgets/    (komponen yang dipakai ulang: tombol, input, loading)
 │   │   └── utils/      (validasi form, pesan snackbar, tanggal & tahun ajaran)
 │   ├── assets/   (font Poppins & gambar)
@@ -290,6 +307,12 @@ Mencoba Riwayat Absen:
 1. (Opsional, agar kalender langsung berwarna) Di phpMyAdmin pilih database `db_kepegawaian_guru` → tab **Import** → pilih `database/contoh/riwayat_absen_contoh.sql` → **Import**. File ini mengisi riwayat absen contoh 36 hari terakhir **hanya untuk akun guru demo** (`@contoh.test`): ada hari hadir, terlambat, sakit, izin, dan tidak absen. Jangan dipakai di database yang berisi data asli.
 2. Login sebagai guru → menu **Riwayat Absen** → pilih bulan, lalu ketuk tanggal untuk melihat detailnya.
 
+Mencoba Profil & Pengaturan:
+
+1. Login sebagai guru → ketuk foto/avatar di Beranda (atau menu **Profil**) → ketuk ikon kamera untuk memasang foto → **Ubah Profil** untuk melengkapi data.
+2. Ikon roda gigi (atau menu **Pengaturan**) → coba **Ubah kata sandi**, lihat **Perangkat yang login**, dan nyalakan/matikan **Pengingat absen di Beranda**.
+3. Login sebagai admin → ikon akun di kanan atas Dashboard untuk profil & pengaturan akun admin.
+
 Mencoba Cuti / Izin:
 
 1. Login sebagai guru → menu **Cuti / Izin** → **Ajukan** → pilih jenis & tanggal → lihat pratinjau hari kerja dan mapel yang ditinggalkan → isi alasan → **Kirim Pengajuan**.
@@ -314,7 +337,7 @@ flutter pub get
 
 > Jika sesi berikutnya mengubah database, akan ada file SQL tambahan + petunjuknya. Jangan import ulang `db_kepegawaian_guru.sql` kalau database sudah berisi data asli, karena file itu menghapus tabel lama.
 >
-> **Sesi 5 (Riwayat Absen) dan Sesi 6 (Cuti / Izin) tidak mengubah database.** Cukup pastikan pembaruan database Sesi 4c di bawah sudah pernah dijalankan. Sesi 6 menambah paket `image_picker` (untuk lampiran foto), jadi `flutter pub get` wajib dijalankan, lalu **stop** dan jalankan ulang aplikasi.
+> **Sesi 5 (Riwayat Absen), Sesi 6 (Cuti / Izin), dan Sesi 7 (Profil & Pengaturan) tidak mengubah database.** Cukup pastikan pembaruan database Sesi 4c di bawah sudah pernah dijalankan. Sesi 6 menambah paket `image_picker` (untuk lampiran foto), jadi `flutter pub get` wajib dijalankan, lalu **stop** dan jalankan ulang aplikasi.
 
 ### Pembaruan database Sesi 4c — absen per mapel (wajib, cukup sekali)
 
@@ -480,6 +503,9 @@ flutter test
 | Absen: "Foto absen gagal disimpan" | Folder `backend/uploads/absen` harus bisa ditulis oleh Apache. Di Laragon/Windows biasanya otomatis bisa; di Linux jalankan `chmod 777 backend/uploads/absen`. |
 | Cuti: "Lampiran cuti gagal disimpan" / error saat mengirim dengan foto | Sama seperti di atas, untuk folder `backend/uploads/cuti` (di Linux: `chmod 777 backend/uploads/cuti`). |
 | Cuti: tombol **Kamera/Galeri** tidak bereaksi / *MissingPluginException* | Paket `image_picker` baru ditambahkan: jalankan `flutter pub get`, lalu **stop** aplikasi dan jalankan ulang `flutter run` (hot reload tidak cukup). |
+| Profil: "Foto profil gagal disimpan" | Folder `backend/uploads/profil` harus bisa ditulis Apache (di Linux: `chmod 777 backend/uploads/profil`). |
+| Lupa kata sandi | Belum ada fitur reset lewat email. Minta admin mengganti kata sandi lewat phpMyAdmin: kolom `password` diisi hash baru, mis. hasil `php -r "echo password_hash('sandiBaru123', PASSWORD_DEFAULT);"`. |
+| Pengingat absen tidak muncul di Beranda | Pastikan **Pengaturan → Pengingat absen di Beranda** menyala, dan hari ini ada jadwal mengajar (bukan hari libur / cuti). Tarik layar Beranda ke bawah untuk memuat ulang. |
 | Cuti: "Sisa kuota cuti ... tinggal X hari" | Kuota tahun itu sudah terpakai / sedang diajukan. Admin bisa menambah kuota di **Pengaturan Sistem → Kuota cuti per tahun**, atau gunakan jenis **izin**. |
 | Jadwal Mengajar guru kosong | Admin belum mengatur jadwal guru tersebut (Kelola Jadwal Mengajar), atau database belum diperbarui ke Sesi 3. |
 | Absen: "Tidak ada jadwal mengajar hari ini" | Absen mengikuti jadwal mengajar. Admin perlu menambahkan jadwal guru untuk hari tersebut di **Kelola Jadwal Mengajar**. Hari Minggu dan hari libur memang tidak ada absen. |

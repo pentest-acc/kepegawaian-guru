@@ -131,14 +131,15 @@ void main() {
       bungkus(BerandaScreen(pengguna: Pengguna.fromJson(jsonGuruContoh))),
     );
 
-    // Menu yang belum dibuat membuka halaman "Segera hadir"
+    // Menu Pengaturan membuka halaman Pengaturan akun
     final menuPengaturan = find.text('Pengaturan');
     await tester.drag(find.byType(ListView).first, const Offset(0, -500));
     await tester.pumpAndSettle();
     await tester.tap(menuPengaturan);
     await tester.pumpAndSettle();
 
-    expect(find.text('Fitur Pengaturan'), findsOneWidget);
+    expect(find.text('Ubah kata sandi'), findsOneWidget);
+    expect(find.text('Pengingat absen di Beranda'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Kembali'));
     await tester.pumpAndSettle();

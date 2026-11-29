@@ -18,14 +18,18 @@ backend/
 │   ├── info.php       # query & format data info kegiatan
 │   ├── jadwal.php     # daftar hari/unit, urutan & format data jadwal mengajar (+ gedung)
 │   ├── absen.php      # aturan absen per mapel: status terlambat, libur, jarak GPS, simpan foto
-│   └── cuti.php       # aturan cuti/izin/sakit: hari kerja, kuota, bertumpuk, lampiran
+│   ├── cuti.php       # aturan cuti/izin/sakit: hari kerja, kuota, bertumpuk, lampiran
+│   └── profil.php     # validasi ubah profil, simpan foto profil, token perangkat ini
 ├── api/
 │   ├── index.php      # cek API & database
 │   ├── auth/
 │   │   ├── login.php
 │   │   ├── register.php
 │   │   ├── profil.php
-│   │   └── logout.php
+│   │   ├── logout.php
+│   │   ├── ubah_sandi.php        # ubah kata sandi (+ keluarkan perangkat lain)
+│   │   ├── perangkat.php         # daftar perangkat yang sedang login
+│   │   └── keluar_perangkat.php  # keluarkan akun dari perangkat lain
 │   ├── info/
 │   │   ├── daftar.php
 │   │   ├── detail.php
@@ -37,6 +41,12 @@ backend/
 │   │   ├── kirim.php      # absen satu mapel (foto + GPS)
 │   │   ├── riwayat.php    # riwayat absen satu bulan (kalender Riwayat Absen)
 │   │   └── foto.php       # ambil foto absen (wajib login)
+│   ├── profil/            # guru & admin
+│   │   ├── ubah.php       # ubah data pribadi & kontak
+│   │   ├── unggah_foto.php
+│   │   ├── hapus_foto.php
+│   │   ├── foto.php       # ambil foto profil (wajib login)
+│   │   └── pengingat.php  # nyalakan / matikan pengingat absen
 │   ├── cuti/
 │   │   ├── saya.php       # kuota cuti + daftar pengajuan guru yang login
 │   │   ├── hitung.php     # pratinjau: hari kerja, mapel yang ditinggalkan, sisa kuota
@@ -67,7 +77,8 @@ backend/
     ├── .htaccess      # melarang file PHP dijalankan di folder unggahan
     ├── lampiran/      # file lampiran info kegiatan (PDF, dll.)
     ├── absen/         # foto absen (PRIBADI: tidak bisa dibuka langsung, tidak ikut di-commit)
-    └── cuti/          # foto lampiran cuti, mis. surat dokter (PRIBADI, tidak ikut di-commit)
+    ├── cuti/          # foto lampiran cuti, mis. surat dokter (PRIBADI, tidak ikut di-commit)
+    └── profil/        # foto profil (PRIBADI, tidak ikut di-commit)
 ```
 
 ## Format jawaban
@@ -91,6 +102,14 @@ Alamat dasar (Laragon/XAMPP): `http://localhost/kepegawaian-guru/backend/api`
 | POST | `/auth/register.php` | Tidak | Daftar akun guru baru |
 | GET | `/auth/profil.php` | Ya | Cek token masih berlaku + data pengguna terbaru |
 | POST | `/auth/logout.php` | Ya | Hapus token perangkat ini |
+| POST | `/auth/ubah_sandi.php` | Ya | Ubah kata sandi (lihat contoh di bawah) |
+| GET | `/auth/perangkat.php` | Ya | Perangkat yang sedang login dengan akun ini (`ini: true` = perangkat yang dipakai sekarang) |
+| POST | `/auth/keluar_perangkat.php` | Ya | Keluarkan akun dari satu perangkat lain `{"id_token": 12}` atau semuanya `{"semua_lain": true}` |
+| POST | `/profil/ubah.php` | Ya | Ubah data pribadi & kontak (lihat contoh di bawah) |
+| POST | `/profil/unggah_foto.php` | Ya | Ganti foto profil, **multipart/form-data**: `foto` (JPG/PNG/WEBP, maks. 3 MB, min. 64×64 piksel) |
+| POST | `/profil/hapus_foto.php` | Ya | Hapus foto profil |
+| GET | `/profil/foto.php?id_pengguna=2` | Ya | File foto profil seorang pengguna (bawaan: diri sendiri) |
+| POST | `/profil/pengingat.php` | Ya | Pengingat absen di Beranda: `{"notifikasi_aktif": false}` |
 | GET | `/info/daftar.php` | Ya | Daftar info kegiatan terbit (terbaru di atas). Parameter opsional: `cari`, `penting=1`, `batas` |
 | GET | `/info/detail.php?id=1` | Ya | Detail satu info |
 | POST | `/info/tandai.php` | Ya | Tandai/lepas bintang: `{"id_info": 1, "penting": true}` |
@@ -442,6 +461,41 @@ Atau mengubah absensi yang sudah ada (kirim `id_absensi`):
 
 Toleransi & jam buka absen 0–180 menit, kuota cuti 0–60 hari kerja per tahun. Jam masuk/pulang tidak diatur di sini karena mengikuti jadwal mengajar setiap guru. Lokasi absen diatur lewat `admin/lokasi/*.php`.
 
+### POST `/profil/ubah.php`
+
+```json
+{
+  "nama_lengkap": "Guru Contoh",
+  "gelar": "S.Pd.",
+  "email": "guru@contoh.test",
+  "no_hp": "081200000002",
+  "jenis_kelamin": "L",
+  "tempat_lahir": "Bekasi",
+  "tanggal_lahir": "1988-01-12",
+  "alamat": "Jl. Melati No. 5, Kel. Bahagia, Kec. Babelan, Kab. Bekasi"
+}
+```
+
+- Aturan nama, gelar, email, dan no. HP sama dengan `auth/register.php`. `tempat_lahir`, `tanggal_lahir`, dan `alamat` boleh kosong (`""`).
+- `tempat_lahir` 2–50 huruf, `tanggal_lahir` umur 17–80 tahun, `alamat` maks. 255 karakter.
+- NIY, jabatan, unit, role, dan status akun **tidak** bisa diubah di sini.
+- Jawaban berisi `data.pengguna` terbaru. `409` jika email sudah dipakai akun lain, `422` untuk isian lain yang tidak valid (`data.kesalahan` berisi pesan per kolom).
+
+### POST `/auth/ubah_sandi.php`
+
+```json
+{
+  "sandi_lama": "guru123",
+  "sandi_baru": "rahasia456",
+  "konfirmasi_sandi": "rahasia456",
+  "keluar_perangkat_lain": true
+}
+```
+
+- Kata sandi baru minimal 6 karakter dan harus berbeda dengan yang lama.
+- `keluar_perangkat_lain` (bawaan `true`) menghapus token login perangkat lain; perangkat yang dipakai tetap masuk. Jawaban berisi `data.perangkat_dikeluarkan`.
+- Kata sandi lama salah → `422`. Salah 5 kali dalam 15 menit → `429` (dikunci sementara, dicatat di tabel `percobaan_login`).
+
 ### Aturan cuti / izin / sakit
 
 | Aturan | Penjelasan |
@@ -540,7 +594,8 @@ Invoke-RestMethod -Method Post -Uri http://localhost/kepegawaian-guru/backend/ap
 - Semua query memakai *prepared statement* (aman dari SQL Injection).
 - Login dikunci sementara setelah 5 kali salah kata sandi (per akun), mencegah tebak-tebakan kata sandi.
 - Folder `uploads/` tidak bisa menjalankan file PHP (lihat `uploads/.htaccess`), jadi file unggahan tidak bisa dipakai untuk menyusupkan skrip.
-- Folder `uploads/absen/` dan `uploads/cuti/` tertutup sama sekali (`Require all denied`); foto absen dan lampiran cuti hanya bisa diambil lewat `api/absen/foto.php` / `api/cuti/lampiran.php` oleh guru pemiliknya atau admin. Keduanya juga tidak ikut di-commit ke GitHub (lihat `.gitignore`).
+- Folder `uploads/absen/`, `uploads/cuti/`, dan `uploads/profil/` tertutup sama sekali (`Require all denied`); foto absen dan lampiran cuti hanya bisa diambil lewat `api/absen/foto.php` / `api/cuti/lampiran.php` oleh guru pemiliknya atau admin, dan foto profil lewat `api/profil/foto.php` oleh pengguna yang sudah login. Semuanya tidak ikut di-commit ke GitHub (lihat `.gitignore`).
+- Ubah kata sandi wajib memasukkan kata sandi lama dan dibatasi 5 kali salah per 15 menit. Pengguna bisa melihat & mengeluarkan perangkat lain yang login dengan akunnya.
 - Saat sudah di hosting: ubah `tampilkan_error` menjadi `false` di `config/app.php` dan pakai user database selain `root`.
 
 ## Konfigurasi database lewat variabel lingkungan

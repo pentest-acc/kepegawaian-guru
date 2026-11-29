@@ -1,0 +1,3 @@
+# Foto profil: tidak boleh dibuka langsung lewat browser.
+# Aplikasi mengambilnya lewat api/profil/foto.php (wajib login).
+Require all denied

@@ -50,6 +50,31 @@ class Pengguna {
 
   bool get isAdmin => role == 'admin';
 
+  /// "Laki-laki" / "Perempuan" / null.
+  String? get jenisKelaminTampil => switch (jenisKelamin) {
+    'L' => 'Laki-laki',
+    'P' => 'Perempuan',
+    _ => null,
+  };
+
+  /// Tanggal lahir sebagai DateTime (null jika belum diisi / tidak valid).
+  DateTime? get tanggalLahirDate =>
+      tanggalLahir == null ? null : DateTime.tryParse(tanggalLahir!);
+
+  /// Data profil yang sebaiknya dilengkapi sendiri oleh pengguna.
+  /// Isinya label setiap data yang masih kosong.
+  List<String> get dataBelumLengkap => [
+    if (foto == null) 'Foto profil',
+    if (noHp == null) 'Nomor HP',
+    if (jenisKelamin == null) 'Jenis kelamin',
+    if (tempatLahir == null) 'Tempat lahir',
+    if (tanggalLahir == null) 'Tanggal lahir',
+    if (alamat == null) 'Alamat',
+  ];
+
+  /// Persentase kelengkapan profil (0-100) dari 6 data di atas.
+  int get persenLengkap => ((6 - dataBelumLengkap.length) * 100 / 6).round();
+
   /// Gelar yang ditulis di DEPAN nama (gelar lainnya ditulis di belakang).
   static const Set<String> gelarDepan = {
     'Dr.',

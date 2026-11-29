@@ -3,7 +3,7 @@ description: "Aplikasi Sistem Informasi Kepegawaian Guru Yayasan Tiara Harapan J
 publish_to: 'none'
 
 # versi aplikasi: <versi>+<nomor build>
-version: 0.1.0+1
+version: 0.7.0+7
 
 environment:
   sdk: ^3.11.0

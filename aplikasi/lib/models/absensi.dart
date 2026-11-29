@@ -816,3 +816,72 @@ String formatDurasi(int menit) {
   if (jam == 0) return '$sisa menit';
   return sisa == 0 ? '$jam jam' : '$jam jam $sisa menit';
 }
+
+// ============================ Pengingat absen =============================
+
+/// Jenis kartu pengingat absen di Beranda guru.
+enum JenisPengingat {
+  /// Ada mapel yang bisa diabsen sekarang (sedang/sudah berlangsung).
+  sekarang,
+
+  /// Belum ada yang bisa diabsen; absen mapel berikutnya dibuka nanti.
+  berikutnya,
+
+  /// Semua mapel hari ini sudah diabsen / ditandai.
+  selesai,
+}
+
+/// Isi kartu pengingat absen.
+class PengingatAbsen {
+  const PengingatAbsen(this.jenis, {this.mapel, this.jamBuka, this.sisa = 0});
+
+  final JenisPengingat jenis;
+
+  /// Mapel yang perlu diabsen (sekarang / berikutnya).
+  final MapelAbsen? mapel;
+
+  /// Jam absen mapel berikutnya dibuka, mis. "09.00".
+  final String? jamBuka;
+
+  /// Jumlah mapel hari ini yang belum diabsen.
+  final int sisa;
+}
+
+/// Menentukan pengingat absen dari data hari ini.
+/// null = tidak perlu pengingat (libur, cuti, atau tidak ada jadwal).
+PengingatAbsen? pengingatAbsen(InfoAbsenHariIni info) {
+  if (info.libur != null || info.cuti != null || info.mapel.isEmpty) {
+    return null;
+  }
+  final menit = info.waktuServer.hour * 60 + info.waktuServer.minute;
+  final belum = info.mapel.where((m) => m.absensi == null).toList()
+    ..sort((a, b) => a.menitMulai.compareTo(b.menitMulai));
+  if (belum.isEmpty) return const PengingatAbsen(JenisPengingat.selesai);
+
+  for (final m in belum) {
+    final keadaan = keadaanMapel(
+      m,
+      hari: HariRelatif.ini,
+      menitSekarang: menit,
+      bukaAbsenMenit: info.bukaAbsenMenit,
+    );
+    if (keadaan == KeadaanMapel.belumAbsen ||
+        keadaan == KeadaanMapel.terlewat) {
+      return PengingatAbsen(
+        JenisPengingat.sekarang,
+        mapel: m,
+        sisa: belum.length,
+      );
+    }
+  }
+  final berikut = belum.first;
+  final buka = (berikut.menitMulai - info.bukaAbsenMenit).clamp(0, 24 * 60);
+  return PengingatAbsen(
+    JenisPengingat.berikutnya,
+    mapel: berikut,
+    jamBuka:
+        '${(buka ~/ 60).toString().padLeft(2, '0')}.'
+        '${(buka % 60).toString().padLeft(2, '0')}',
+    sisa: belum.length,
+  );
+}

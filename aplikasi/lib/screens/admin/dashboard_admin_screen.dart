@@ -7,7 +7,10 @@ import '../../models/pengguna.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/cuti_service.dart';
+import '../../services/profil_service.dart';
+import '../../widgets/avatar_pengguna.dart';
 import '../../widgets/loading_overlay.dart';
+import '../akun/profil_screen.dart';
 import 'admin_lokasi_absen_screen.dart';
 import 'admin_pilih_guru_screen.dart';
 import 'monitoring_absensi_screen.dart';
@@ -24,11 +27,13 @@ class DashboardAdminScreen extends StatefulWidget {
     required this.pengguna,
     this.authService,
     this.cutiService,
+    this.profilService,
   });
 
   final Pengguna pengguna;
   final AuthService? authService;
   final CutiService? cutiService;
+  final ProfilService? profilService;
 
   static const List<(IconData, String)> _rencanaFitur = [
     (Icons.dashboard_rounded, 'Dashboard kehadiran hari ini'),
@@ -50,7 +55,22 @@ class DashboardAdminScreen extends StatefulWidget {
 class _DashboardAdminScreenState extends State<DashboardAdminScreen> {
   late final AuthService _auth = widget.authService ?? AuthService();
   late final CutiService _cuti = widget.cutiService ?? CutiService();
+  late final ProfilService _profil = widget.profilService ?? ProfilService();
+  late Pengguna _pengguna = widget.pengguna;
   bool _sedangKeluar = false;
+
+  void _bukaProfil() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProfilScreen(
+          pengguna: _pengguna,
+          profilService: _profil,
+          authService: _auth,
+          onBerubah: (baru) => setState(() => _pengguna = baru),
+        ),
+      ),
+    );
+  }
 
   /// Jumlah pengajuan cuti/izin yang menunggu persetujuan.
   int _cutiMenunggu = 0;
@@ -117,6 +137,11 @@ class _DashboardAdminScreenState extends State<DashboardAdminScreen> {
           title: const Text('Dashboard Admin'),
           actions: [
             IconButton(
+              tooltip: 'Profil & pengaturan akun',
+              onPressed: _bukaProfil,
+              icon: const Icon(Icons.account_circle_rounded),
+            ),
+            IconButton(
               tooltip: 'Keluar',
               onPressed: _keluar,
               icon: const Icon(Icons.logout_rounded),
@@ -134,21 +159,41 @@ class _DashboardAdminScreenState extends State<DashboardAdminScreen> {
                   colors: [AppColors.navy, AppColors.navyTerang],
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  Text(
-                    'Halo, ${widget.pengguna.namaTampil}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
+                  GestureDetector(
+                    onTap: _bukaProfil,
+                    child: AvatarPenggunaFoto(
+                      pengguna: _pengguna,
+                      profilService: _profil,
+                      lebar: 56,
+                      tinggi: 56,
+                      bulat: true,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    widget.pengguna.jabatan,
-                    style: const TextStyle(color: AppColors.mint, fontSize: 13),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Halo, ${_pengguna.namaTampil}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _pengguna.jabatan,
+                          style: const TextStyle(
+                            color: AppColors.mint,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),

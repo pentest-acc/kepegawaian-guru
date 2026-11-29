@@ -4,16 +4,21 @@ import 'package:intl/intl.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_routes.dart';
+import '../../models/absensi.dart';
 import '../../models/info_kegiatan.dart';
 import '../../models/pengguna.dart';
+import '../../services/absen_service.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/info_service.dart';
+import '../../services/profil_service.dart';
 import '../../utils/pesan.dart';
 import '../../widgets/avatar_pengguna.dart';
 import '../../widgets/banner_info_berjalan.dart';
 import '../../widgets/loading_overlay.dart';
 import '../../widgets/logo_yayasan.dart';
+import '../akun/pengaturan_screen.dart';
+import '../akun/profil_screen.dart';
 import '../umum/segera_hadir_screen.dart';
 import 'absen_screen.dart';
 import 'cuti_screen.dart';
@@ -38,11 +43,15 @@ class BerandaScreen extends StatefulWidget {
     required this.pengguna,
     this.authService,
     this.infoService,
+    this.absenService,
+    this.profilService,
   });
 
   final Pengguna pengguna;
   final AuthService? authService;
   final InfoService? infoService;
+  final AbsenService? absenService;
+  final ProfilService? profilService;
 
   /// Menu sesuai daftar fitur di Project Charter (Tampilan Guru).
   static const List<MenuBeranda> daftarMenu = [
@@ -84,7 +93,13 @@ class _BerandaScreenState extends State<BerandaScreen> {
   late Pengguna _pengguna = widget.pengguna;
   late final AuthService _auth = widget.authService ?? AuthService();
   late final InfoService _infoService = widget.infoService ?? InfoService();
+  late final AbsenService _absenService = widget.absenService ?? AbsenService();
+  late final ProfilService _profilService =
+      widget.profilService ?? ProfilService();
   bool _sedangKeluar = false;
+
+  /// Kartu pengingat absen hari ini (null = tidak ditampilkan).
+  PengingatAbsen? _pengingat;
 
   /// 5 info kegiatan terbaru untuk banner "Informasi Akademik".
   List<InfoKegiatan> _infoTerbaru = const [];
@@ -95,6 +110,51 @@ class _BerandaScreenState extends State<BerandaScreen> {
   void initState() {
     super.initState();
     _muatInfo();
+    _muatPengingat();
+  }
+
+  /// Pengingat absen hanya untuk guru yang menyalakannya di Pengaturan.
+  Future<void> _muatPengingat() async {
+    if (_pengguna.isAdmin || !_pengguna.notifikasiAktif) {
+      if (_pengingat != null) setState(() => _pengingat = null);
+      return;
+    }
+    try {
+      final info = await _absenService.hariIni();
+      if (!mounted || !_pengguna.notifikasiAktif) return;
+      setState(() => _pengingat = pengingatAbsen(info));
+    } on ApiException {
+      // Pengingat hanya pelengkap; abaikan jika gagal dimuat.
+    }
+  }
+
+  /// Data pengguna berubah di halaman Profil / Pengaturan.
+  void _perbaruiPengguna(Pengguna baru) {
+    final pengingatBerubah = baru.notifikasiAktif != _pengguna.notifikasiAktif;
+    setState(() => _pengguna = baru);
+    if (pengingatBerubah) _muatPengingat();
+  }
+
+  void _bukaProfil() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProfilScreen(
+          pengguna: _pengguna,
+          onBerubah: _perbaruiPengguna,
+          profilService: _profilService,
+          authService: _auth,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _bukaAbsen() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AbsenScreen(absenService: widget.absenService),
+      ),
+    );
+    _muatPengingat();
   }
 
   Future<void> _muatInfo() async {
@@ -200,9 +260,24 @@ class _BerandaScreenState extends State<BerandaScreen> {
       return;
     }
     if (menu.judul == 'Absen') {
-      Navigator.of(
-        context,
-      ).push(MaterialPageRoute<void>(builder: (_) => const AbsenScreen()));
+      _bukaAbsen();
+      return;
+    }
+    if (menu.judul == 'Profil') {
+      _bukaProfil();
+      return;
+    }
+    if (menu.judul == 'Pengaturan') {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PengaturanScreen(
+            pengguna: _pengguna,
+            onBerubah: _perbaruiPengguna,
+            profilService: _profilService,
+            authService: _auth,
+          ),
+        ),
+      );
       return;
     }
     if (menu.judul == 'Cuti / Izin') {
@@ -253,6 +328,8 @@ class _BerandaScreenState extends State<BerandaScreen> {
                 _HeaderBeranda(
                   pengguna: _pengguna,
                   onKeluar: _konfirmasiKeluar,
+                  onProfil: _bukaProfil,
+                  profilService: _profilService,
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -260,6 +337,13 @@ class _BerandaScreenState extends State<BerandaScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _KartuIdentitas(pengguna: _pengguna),
+                      if (_pengingat != null) ...[
+                        const SizedBox(height: 16),
+                        _KartuPengingat(
+                          pengingat: _pengingat!,
+                          onAbsen: _bukaAbsen,
+                        ),
+                      ],
                       const SizedBox(height: 26),
                       _JudulBagian(
                         'Informasi Akademik',
@@ -296,10 +380,17 @@ class _BerandaScreenState extends State<BerandaScreen> {
 // ---------------------------------------------------------------------------
 
 class _HeaderBeranda extends StatelessWidget {
-  const _HeaderBeranda({required this.pengguna, required this.onKeluar});
+  const _HeaderBeranda({
+    required this.pengguna,
+    required this.onKeluar,
+    required this.onProfil,
+    required this.profilService,
+  });
 
   final Pengguna pengguna;
   final VoidCallback onKeluar;
+  final VoidCallback onProfil;
+  final ProfilService profilService;
 
   static const double _tinggiFoto = 190;
 
@@ -352,7 +443,16 @@ class _HeaderBeranda extends StatelessWidget {
           Positioned(
             top: atas + _tinggiFoto - 54,
             left: 20,
-            child: AvatarPengguna(pengguna: pengguna),
+            child: Tooltip(
+              message: 'Profil',
+              child: GestureDetector(
+                onTap: onProfil,
+                child: AvatarPenggunaFoto(
+                  pengguna: pengguna,
+                  profilService: profilService,
+                ),
+              ),
+            ),
           ),
           Positioned(
             top: atas + _tinggiFoto + 8,
@@ -744,6 +844,131 @@ class _ItemMenu extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Kartu pengingat absen hari ini (bisa dimatikan di Pengaturan).
+class _KartuPengingat extends StatelessWidget {
+  const _KartuPengingat({required this.pengingat, required this.onAbsen});
+
+  final PengingatAbsen pengingat;
+  final VoidCallback onAbsen;
+
+  @override
+  Widget build(BuildContext context) {
+    final mapel = pengingat.mapel;
+    final (
+      Color warna,
+      IconData ikon,
+      String judul,
+      String isi,
+    ) = switch (pengingat.jenis) {
+      JenisPengingat.sekarang => (
+        const Color(0xFFE39A0E),
+        Icons.alarm_rounded,
+        'Saatnya absen',
+        '${mapel!.mataPelajaran}\n'
+            '${mapel.jamTampil} • ${mapel.unit} ${mapel.kelas}'
+            '${mapel.lokasi == null ? '' : ' • ${mapel.lokasi}'}',
+      ),
+      JenisPengingat.berikutnya => (
+        AppColors.biru,
+        Icons.schedule_rounded,
+        'Absen berikutnya',
+        '${mapel!.mataPelajaran} pukul ${jamTitik(mapel.jamMulai)}. '
+            'Absen dibuka ${pengingat.jamBuka}.',
+      ),
+      JenisPengingat.selesai => (
+        AppColors.hijau,
+        Icons.task_alt_rounded,
+        'Absen hari ini selesai',
+        'Semua mapel hari ini sudah diabsen. Terima kasih!',
+      ),
+    };
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: warna.withValues(alpha: 0.45), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: warna.withValues(alpha: 0.12),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: warna.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(ikon, color: warna),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  judul,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: warna,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  isi,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    height: 1.4,
+                    color: AppColors.teks,
+                  ),
+                ),
+                if (pengingat.sisa > 1)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      '${pengingat.sisa} mapel hari ini belum diabsen',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.teksAbu,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (pengingat.jenis != JenisPengingat.selesai)
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: FilledButton(
+                onPressed: onAbsen,
+                style: FilledButton.styleFrom(
+                  backgroundColor: pengingat.jenis == JenisPengingat.sekarang
+                      ? warna
+                      : AppColors.navy,
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                child: Text(
+                  pengingat.jenis == JenisPengingat.sekarang
+                      ? 'Absen'
+                      : 'Lihat',
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

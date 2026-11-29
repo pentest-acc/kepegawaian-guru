@@ -10,8 +10,11 @@ import 'package:kepegawaian_guru/services/absen_service.dart';
 import 'package:kepegawaian_guru/services/api_service.dart';
 import 'package:kepegawaian_guru/services/auth_service.dart';
 import 'package:kepegawaian_guru/services/cuti_service.dart';
+import 'package:kepegawaian_guru/services/dashboard_service.dart';
+import 'package:kepegawaian_guru/services/guru_service.dart';
 import 'package:kepegawaian_guru/services/info_service.dart';
 import 'package:kepegawaian_guru/services/jadwal_service.dart';
+import 'package:kepegawaian_guru/services/pemilih_berkas.dart';
 import 'package:kepegawaian_guru/services/pemilih_foto.dart';
 import 'package:kepegawaian_guru/services/perangkat_absen.dart';
 import 'package:kepegawaian_guru/services/profil_service.dart';
@@ -565,3 +568,152 @@ final Map<String, dynamic> jsonAdminContoh = {
   'jabatan': 'Staf Tata Usaha',
   'unit': null,
 };
+
+// ================================ Admin (Sesi 8) ============================
+
+ApiService _apiPalsu(
+  Future<http.Response> Function(http.Request request) server,
+) => ApiService(
+  client: MockClient(server),
+  sesi: SessionService(),
+  baseUrl: 'http://server-tes/api',
+);
+
+DashboardService buatDashboardPalsu(
+  Future<http.Response> Function(http.Request request) server,
+) => DashboardService(api: _apiPalsu(server));
+
+GuruService buatGuruPalsu(
+  Future<http.Response> Function(http.Request request) server,
+) => GuruService(api: _apiPalsu(server));
+
+/// Contoh data `admin/dashboard.php` (Senin 23 November 2026 pukul 10.00).
+Map<String, dynamic> jsonDashboardContoh({
+  int cutiMenunggu = 0,
+  String? libur,
+  bool kosong = false,
+}) => {
+  'tanggal': '2026-11-23',
+  'hari': 'Senin',
+  'waktu_server': '2026-11-23 10:00:00',
+  'libur': libur,
+  'kehadiran': {
+    'mapel': kosong ? 0 : 12,
+    'diabsen': kosong ? 0 : 6,
+    'terlambat': kosong ? 0 : 1,
+    'izin': kosong ? 0 : 2,
+    'alpa': 0,
+    'belum_absen': kosong ? 0 : 1,
+    'berlangsung': kosong ? 0 : 1,
+    'belum_mulai': kosong ? 0 : 2,
+    'guru_mengajar': kosong ? 0 : 4,
+  },
+  'perlu_perhatian': kosong
+      ? []
+      : [
+          {
+            'id_pengguna': 2,
+            'nama_tampil': 'Guru Contoh, S.Pd.',
+            'mata_pelajaran': 'Matematika',
+            'unit': 'SD',
+            'kelas': '4A',
+            'jam_mulai': '08:00',
+            'jam_selesai': '09:20',
+          },
+        ],
+  'guru_cuti': kosong
+      ? []
+      : [
+          {
+            'id_pengguna': 3,
+            'nama_tampil': 'Siti Rahmawati, S.Pd.',
+            'jenis': 'sakit',
+          },
+        ],
+  'jumlah': {'guru_aktif': 5, 'cuti_menunggu': cutiMenunggu, 'info_terbit': 4},
+};
+
+/// Contoh info kegiatan versi admin (menu Kelola Info).
+Map<String, dynamic> jsonInfoAdminContoh({
+  int id = 1,
+  String judul = 'Rapat Evaluasi Pembelajaran',
+  String tanggal = '2026-12-01',
+  String? jam = '08:00',
+  String status = 'terbit',
+  bool hapusOtomatis = true,
+  bool berlampiran = false,
+  int jumlahPenting = 0,
+}) {
+  String? waktuHapus;
+  if (hapusOtomatis) {
+    final t = DateTime.parse(tanggal).add(const Duration(days: 2));
+    final hari =
+        '${t.year}-${'${t.month}'.padLeft(2, '0')}-'
+        '${'${t.day}'.padLeft(2, '0')}';
+    waktuHapus = '$hari ${jam ?? '23:59'}:00';
+  }
+  return {
+    'id_info': id,
+    'judul': judul,
+    'isi': 'Seluruh guru wajib hadir di ruang guru.',
+    'kategori': 'Rapat',
+    'tanggal_kegiatan': tanggal,
+    'jam_kegiatan': jam,
+    'dibuat_pada': '2026-11-20 09:00:00',
+    'lampiran': berlampiran
+        ? {
+            'nama': 'undangan-rapat.pdf',
+            'url':
+                'http://server-tes/uploads/lampiran/a1b2c3d4-undangan-rapat.pdf',
+          }
+        : null,
+    'status': status,
+    'hapus_otomatis': hapusOtomatis,
+    'waktu_hapus': waktuHapus,
+    'dibuat_oleh': 'Admin Yayasan',
+    'diubah_pada': null,
+    'jumlah_penting': jumlahPenting,
+  };
+}
+
+/// Contoh data guru untuk menu Data Guru.
+Map<String, dynamic> jsonGuruAdminContoh({
+  int id = 2,
+  String nama = 'Guru Contoh',
+  String? gelar = 'S.Pd.',
+  String niy = '12345678910',
+  String email = 'guru@contoh.test',
+  String unit = 'SD',
+  String status = 'aktif',
+  int jumlahJadwal = 10,
+}) => {
+  ...jsonGuruContoh,
+  'id_pengguna': id,
+  'nomor_induk': niy,
+  'nama_lengkap': nama,
+  'gelar': gelar,
+  'email': email,
+  'unit': unit,
+  'status': status,
+  'nama_tampil': gelar == null ? nama : '$nama, $gelar',
+  'jumlah_jadwal': jumlahJadwal,
+  'dibuat_pada': '2026-10-01 08:00:00',
+};
+
+/// Pemilih file palsu: langsung mengembalikan file yang ditentukan.
+class PemilihBerkasPalsu extends PemilihBerkas {
+  PemilihBerkasPalsu({
+    this.namaFile = 'undangan-rapat.pdf',
+    this.ukuran = 2048,
+  });
+
+  final String namaFile;
+  final int ukuran;
+  final List<List<String>> diminta = [];
+
+  @override
+  Future<BerkasTerpilih?> ambil({required List<String> ekstensi}) async {
+    diminta.add(ekstensi);
+    return BerkasTerpilih(bytes: Uint8List(ukuran), namaFile: namaFile);
+  }
+}

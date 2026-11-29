@@ -48,6 +48,8 @@ erDiagram
         TEXT isi
         ENUM kategori
         DATE tanggal_kegiatan
+        TIME jam_kegiatan
+        BOOLEAN hapus_otomatis
         INT dibuat_oleh FK
     }
     info_penting {
@@ -137,7 +139,7 @@ Keterangan: **PK** = Primary Key, **FK** = Foreign Key, **UK** = Unique Key.
 | tempat_lahir, tanggal_lahir, alamat | VARCHAR / DATE / TEXT | Biodata (diisi sendiri di menu Profil; umur 17–80 tahun, alamat maks. 255 karakter) |
 | foto | VARCHAR(255) | Path foto profil di `backend/uploads/profil/` (folder tertutup, diambil lewat `api/profil/foto.php`). Nama file acak, berganti setiap foto diganti |
 | notifikasi_aktif | BOOLEAN (TINYINT(1)) | Pengingat absen di Beranda guru (1 = aktif), diatur di menu Pengaturan |
-| status | ENUM('aktif','nonaktif') | Akun nonaktif tidak bisa login |
+| status | ENUM('aktif','nonaktif') | Akun nonaktif tidak bisa login dan tidak dihitung di Monitoring/Dashboard. Diatur admin di menu **Data Guru** (guru tidak dihapus agar riwayat absen & cuti tetap utuh) |
 | dibuat_pada, diubah_pada | DATETIME | Waktu data dibuat/diubah |
 
 ### 2. `token_login` — sesi login di setiap perangkat
@@ -171,10 +173,14 @@ Dipakai untuk mengunci sementara akun yang kata sandinya salah 5 kali (15 menit)
 | isi | TEXT | Isi/keterangan |
 | kategori | ENUM | Pengumuman, Rapat, Acara, Libur, Lainnya |
 | tanggal_kegiatan | DATE | Tanggal kegiatan |
-| lampiran | VARCHAR(255) | Nama file di `backend/uploads/lampiran/` yang bisa diunduh guru |
+| jam_kegiatan | TIME | Jam mulai kegiatan (kosong/NULL = sepanjang hari). Sejak Sesi 8 |
+| lampiran | VARCHAR(255) | Nama file di `backend/uploads/lampiran/` yang bisa diunduh guru (mis. `a1b2c3d4-undangan-rapat.pdf`) |
 | status | ENUM('draf','terbit') | Hanya yang `terbit` tampil di aplikasi guru |
+| hapus_otomatis | BOOLEAN | 1 (bawaan) = **dihapus otomatis 2 hari setelah kegiatan** (tanggal + jam; tanpa jam dianggap 23.59), beserta file lampiran & tanda bintangnya. 0 = disimpan sampai dihapus admin. Sejak Sesi 8 |
 | dibuat_oleh | INT, FK → pengguna | Admin pembuat |
 | dibuat_pada | DATETIME | Waktu info diumumkan (ditampilkan di daftar & banner Beranda) |
+
+Index `idx_info_hapus (hapus_otomatis, tanggal_kegiatan)` mempercepat pencarian info yang sudah waktunya dihapus. Penghapusan dijalankan backend setiap kali daftar/detail info atau Dashboard admin dibuka (tidak memakai MySQL Event / cron), sehingga tetap jalan di Laragon, XAMPP, maupun hosting biasa.
 
 ### 4. `info_penting` — info yang ditandai bintang oleh guru
 
@@ -285,8 +291,11 @@ Admin bisa menambah banyak lokasi (mis. 3 gedung Yayasan yang terpencar) di menu
 | `migrasi/2026-11-09_sesi4.sql` | Sesi 4: tabel `jam_kerja_unit` (jam lama di `pengaturan` dipindahkan lalu kolomnya dihapus), kolom `absensi.menit_pulang_awal`, `jarak_masuk`, `jarak_pulang`. Aman dijalankan ulang |
 | `migrasi/2026-11-16_sesi4b.sql` | Sesi 4b: tabel `lokasi_absen` (banyak lokasi), kolom `absensi.id_lokasi_masuk` & `id_lokasi_pulang`; titik lokasi lama di `pengaturan` dipindahkan menjadi "Lokasi Utama" lalu kolomnya dihapus. Aman dijalankan ulang |
 | `migrasi/2026-11-23_sesi4c.sql` | Sesi 4c: absen **per mata pelajaran**. Tabel `absensi` lama (masuk/pulang harian) diganti nama menjadi `absensi_lama` dan dibuat tabel `absensi` baru; kolom `jadwal_mengajar.id_lokasi` (gedung) dan `pengaturan.buka_absen_menit`; tabel `jam_kerja_unit` dihapus. Jalankan setelah migrasi Sesi 4b. Aman dijalankan ulang |
+| `migrasi/2026-11-29_sesi8.sql` | Sesi 8: kolom `info_kegiatan.jam_kegiatan` dan `info_kegiatan.hapus_otomatis` (bawaan 1) + index `idx_info_hapus`. Info lama yang kegiatannya sudah lewat lebih dari 2 hari akan terhapus saat aplikasi dibuka berikutnya. Jalankan setelah migrasi Sesi 4c. Aman dijalankan ulang |
 
 File migrasi hanya untuk database lama yang datanya ingin dipertahankan. Untuk instalasi baru cukup import `db_kepegawaian_guru.sql`.
+
+Menu **Data Guru** (Sesi 8) memakai tabel `pengguna` yang sudah ada: guru yang ditambahkan admin langsung `aktif`, menonaktifkan akun menghapus semua baris `token_login` guru itu, dan reset kata sandi juga menghapus token serta catatan `percobaan_login` (`akun:<id>` dan `ubah_sandi:<id>`) agar guru bisa langsung login.
 
 Sesi 7 (Profil & Pengaturan) juga tidak mengubah struktur database: kolom profil di tabel `pengguna` sudah ada sejak Sesi 1. Gagal memasukkan kata sandi lama saat ubah kata sandi dicatat di tabel `percobaan_login` dengan identitas `ubah_sandi:<id_pengguna>`.
 

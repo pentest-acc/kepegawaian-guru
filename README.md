@@ -19,7 +19,27 @@ Dikerjakan bertahap, mulai dari dasar seperti programmer pada umumnya.
 | **5** | **Riwayat Absen**: kalender setiap bulan dalam satu tahun ajaran (Semester Ganjil–Genap), hijau = hadir, merah = izin/sakit/cuti, detail absen per tanggal, rekap bulan & jam mengajar | ✅ Selesai |
 | **6** | **Cuti / Izin / Sakit**: pengajuan dengan pratinjau hari kerja & mapel yang ditinggalkan, kuota cuti tahunan, lampiran foto surat dokter, status; admin **Persetujuan Cuti** & **Riwayat Absen Guru** | ✅ Selesai |
 | **7** | **Profil** (data pribadi & kontak, foto profil dari kamera/galeri, kelengkapan profil) & **Pengaturan** (ubah kata sandi, perangkat yang login, pengingat absen di Beranda, tentang aplikasi, keluar) — untuk guru & admin | ✅ Selesai |
-| 8+ | Halaman Admin: dashboard kehadiran, data guru, kelola info, laporan PDF/Excel (kelola jadwal sudah dibuat di Sesi 3; monitoring absensi, lokasi & pengaturan absen di Sesi 4; persetujuan cuti & riwayat absen guru di Sesi 6) | ⏳ Berikutnya |
+| **8** | **Halaman Admin**: Dashboard baru (kehadiran hari ini, mapel yang belum diabsen, guru cuti, menu), **Data Guru** (tambah/ubah, aktif/nonaktifkan, reset kata sandi, rekap kehadiran), **Kelola Info Kegiatan** (tambah/ubah/hapus, jam kegiatan, lampiran file, draf, **hapus otomatis 2 hari setelah kegiatan**) | ✅ Selesai |
+| 9 | **Laporan PDF/Excel** (rekap absensi & cuti per bulan/semester) | ⏳ Berikutnya |
+
+### Yang baru di Sesi 8
+
+- **Dashboard Admin baru** — halaman pertama setelah admin login.
+  1. **Kehadiran Hari Ini**: berapa mapel yang sudah diabsen dari seluruh mapel hari ini, beserta jumlah *tepat waktu*, *terlambat*, *izin/sakit*, *belum absen*, *sedang berlangsung*, dan *belum mulai*. Ketuk untuk membuka **Monitoring Absensi**.
+  2. **Selesai tapi belum diabsen**: daftar mapel yang jam pelajarannya sudah lewat tetapi gurunya belum absen.
+  3. **Cuti / izin / sakit hari ini**: guru yang pengajuannya disetujui untuk hari ini.
+  4. **Menu Admin** berbentuk kotak: Data Guru, Kelola Info, Jadwal Mengajar, Monitoring Absensi, Riwayat Absen Guru, Persetujuan Cuti (dengan angka "menunggu"), Lokasi Absen, Pengaturan Sistem, dan Laporan (*segera*). Tarik layar ke bawah untuk memuat ulang.
+- **Kelola Info Kegiatan** (Informasi Akademik) — admin sekarang bisa **menambah, mengubah, dan menghapus** info yang tampil di Beranda & menu Info Kegiatan guru.
+  - Isian: judul, kategori (Pengumuman / Rapat / Acara / Libur / Lainnya), **tanggal & jam kegiatan** (jam boleh dikosongkan = sepanjang hari), isi, dan **lampiran file** (PDF, Word, Excel, PowerPoint, atau gambar, maks. 10 MB).
+  - **Draf**: info bisa disimpan dulu tanpa tampil di aplikasi guru, lalu diterbitkan nanti.
+  - **Hapus otomatis 2 hari setelah kegiatan** (agar info lama tidak menumpuk dan tidak membebani database). Contoh: rapat **1 November pukul 08.00** otomatis terhapus **3 November pukul 08.00**, beserta file lampirannya. Info tanpa jam dianggap berlangsung sampai pukul **23.59**. Waktu hapusnya terlihat di setiap info ("Terhapus otomatis …") dan di form ("Akan terhapus otomatis …"). Untuk info yang ingin disimpan lebih lama, matikan sakelar **Hapus otomatis** pada info tersebut.
+  - Penghapusan berjalan sendiri setiap kali daftar/detail info dibuka (tidak perlu Task Scheduler/cron). Guru juga melihat **jam kegiatan** di detail info.
+- **Data Guru**
+  - Daftar semua guru dengan foto, unit, jabatan, dan jumlah jam pelajaran per minggu. Bisa dicari (nama/NIY/email) dan disaring per status (aktif/nonaktif) dan unit (KB/TK/SD).
+  - **Tambah Guru**: admin mengisi data kepegawaian & kontak; kata sandi awal boleh dikosongkan agar **dibuat otomatis**, lalu ditampilkan sekali untuk diberikan ke guru (ada tombol **Salin**). Guru tetap bisa mendaftar sendiri lewat halaman Daftar.
+  - **Detail Guru**: rekap kehadiran bulan ini (diabsen, terlambat, tidak absen, hari izin + persentase), data kepegawaian & kontak, dan tombol **Jadwal Mengajar**, **Riwayat Absen**, **Reset Kata Sandi** (jika guru lupa sandi), serta **Nonaktifkan Akun** / **Aktifkan Kembali**. Guru yang dinonaktifkan langsung keluar dari semua perangkat, tidak bisa login, dan tidak muncul di Monitoring — riwayat absen & cutinya tetap tersimpan (guru tidak dihapus).
+- Laporan **PDF/Excel** dikerjakan di **Sesi 9**.
+- Sesi 8 **mengubah database** (kolom `jam_kegiatan` & `hapus_otomatis` di tabel `info_kegiatan`) dan menambah paket `file_picker` — lihat [Pembaruan database Sesi 8](#pembaruan-database-sesi-8--kelola-info-wajib-cukup-sekali).
 
 ### Yang baru di Sesi 7
 
@@ -128,7 +148,7 @@ kepegawaian-guru/
 │   │   ├── config/     (alamat API, warna, tema, daftar halaman)
 │   │   ├── models/     (bentuk data, mis. Pengguna)
 │   │   ├── services/   (komunikasi ke API & penyimpanan sesi)
-│   │   ├── screens/    (halaman per bagian: auth, guru, admin, akun = profil & pengaturan, ...)
+│   │   ├── screens/    (halaman per bagian: auth, guru, admin (dashboard, data guru, kelola info, ...), akun = profil & pengaturan)
 │   │   ├── widgets/    (komponen yang dipakai ulang: tombol, input, loading)
 │   │   └── utils/      (validasi form, pesan snackbar, tanggal & tahun ajaran)
 │   ├── assets/   (font Poppins & gambar)
@@ -319,6 +339,12 @@ Mencoba Cuti / Izin:
 2. Logout, login sebagai **Admin** → angka "menunggu" muncul di menu **Persetujuan Cuti** → buka pengajuannya → **Setujui** atau **Tolak**.
 3. Login lagi sebagai guru: status berubah. Jika disetujui untuk hari ini, halaman **Absen** menampilkan "tidak perlu absen" dan **Riwayat Absen** menandai tanggalnya merah.
 
+Mencoba Halaman Admin (Sesi 8):
+
+1. Login sebagai **Admin** → lihat **Kehadiran Hari Ini** di Dashboard (pada hari Senin–Jumat yang ada jadwalnya).
+2. **Kelola Info** → **Tambah Info** → isi judul, pilih kategori, tanggal & jam, isi info, pilih file lampiran → **Simpan Info**. Login sebagai guru: info baru muncul di banner Beranda dan menu Info Kegiatan. Coba juga simpan sebagai **draf** (matikan sakelar **Terbitkan**) — info draf tidak tampil di aplikasi guru.
+3. **Data Guru** → **Tambah Guru** → catat kata sandi awal yang muncul → logout dan login dengan akun guru baru tersebut. Buka guru lain → coba **Reset Kata Sandi** atau **Nonaktifkan Akun**.
+
 Mencoba sistem jadwal: login sebagai **Admin** → **Kelola Jadwal Mengajar** → pilih guru → ubah/tambah jadwal. Lalu logout, login sebagai guru tersebut → menu **Jadwal Mengajar**: perubahan langsung terlihat, dan berlaku juga di minggu-minggu berikutnya (tekan tombol **›**).
 
 ---
@@ -337,7 +363,20 @@ flutter pub get
 
 > Jika sesi berikutnya mengubah database, akan ada file SQL tambahan + petunjuknya. Jangan import ulang `db_kepegawaian_guru.sql` kalau database sudah berisi data asli, karena file itu menghapus tabel lama.
 >
-> **Sesi 5 (Riwayat Absen), Sesi 6 (Cuti / Izin), dan Sesi 7 (Profil & Pengaturan) tidak mengubah database.** Cukup pastikan pembaruan database Sesi 4c di bawah sudah pernah dijalankan. Sesi 6 menambah paket `image_picker` (untuk lampiran foto), jadi `flutter pub get` wajib dijalankan, lalu **stop** dan jalankan ulang aplikasi.
+> **Sesi 5 (Riwayat Absen), Sesi 6 (Cuti / Izin), dan Sesi 7 (Profil & Pengaturan) tidak mengubah database.** Sesi 6 menambah paket `image_picker` (untuk lampiran foto) dan **Sesi 8 menambah paket `file_picker`** (untuk lampiran info), jadi `flutter pub get` wajib dijalankan, lalu **stop** dan jalankan ulang aplikasi (hot reload tidak cukup).
+>
+> **Sesi 8 mengubah database** — jalankan pembaruan Sesi 8 di bawah (setelah Sesi 4c).
+
+### Pembaruan database Sesi 8 — Kelola Info (wajib, cukup sekali)
+
+Pembaruan ini menambah kolom **`jam_kegiatan`** (jam mulai kegiatan) dan **`hapus_otomatis`** (hapus 2 hari setelah kegiatan) di tabel `info_kegiatan`. Pilih **salah satu**:
+
+- **Cara mudah (data lama boleh hilang)** — import ulang `database/db_kepegawaian_guru.sql` lewat phpMyAdmin seperti langkah 3. Info contoh otomatis bertanggal beberapa hari ke depan.
+- **Cara aman (data lama dipertahankan)** — di phpMyAdmin pilih database `db_kepegawaian_guru` → tab **Import** → pilih file `database/migrasi/2026-11-29_sesi8.sql` → **Import**. Aman dijalankan lebih dari sekali. (Jika pembaruan Sesi 4c belum pernah dijalankan, jalankan itu dulu.)
+
+> Setelah pembaruan, info lama yang tanggal kegiatannya sudah lewat lebih dari 2 hari akan **langsung terhapus** saat aplikasi dibuka berikutnya (itu memang tujuannya). Jika ada info lama yang ingin dipertahankan, ubah dulu info itu di **Kelola Info** dan matikan **Hapus otomatis**, atau ubah kolom `hapus_otomatis` menjadi `0` di phpMyAdmin sebelum membuka aplikasi.
+
+Setelah itu jalankan `flutter pub get`, lalu **stop** aplikasi dan jalankan ulang (`flutter run`).
 
 ### Pembaruan database Sesi 4c — absen per mapel (wajib, cukup sekali)
 
@@ -504,7 +543,14 @@ flutter test
 | Cuti: "Lampiran cuti gagal disimpan" / error saat mengirim dengan foto | Sama seperti di atas, untuk folder `backend/uploads/cuti` (di Linux: `chmod 777 backend/uploads/cuti`). |
 | Cuti: tombol **Kamera/Galeri** tidak bereaksi / *MissingPluginException* | Paket `image_picker` baru ditambahkan: jalankan `flutter pub get`, lalu **stop** aplikasi dan jalankan ulang `flutter run` (hot reload tidak cukup). |
 | Profil: "Foto profil gagal disimpan" | Folder `backend/uploads/profil` harus bisa ditulis Apache (di Linux: `chmod 777 backend/uploads/profil`). |
-| Lupa kata sandi | Belum ada fitur reset lewat email. Minta admin mengganti kata sandi lewat phpMyAdmin: kolom `password` diisi hash baru, mis. hasil `php -r "echo password_hash('sandiBaru123', PASSWORD_DEFAULT);"`. |
+| Guru lupa kata sandi | Admin membuka **Data Guru** → pilih guru → **Reset Kata Sandi**, lalu memberikan kata sandi baru yang muncul. Guru bisa menggantinya di **Pengaturan → Ubah kata sandi**. |
+| Admin lupa kata sandi | Ganti lewat phpMyAdmin: kolom `password` diisi hash baru, mis. hasil `php -r "echo password_hash('sandiBaru123', PASSWORD_DEFAULT);"`. |
+| Kelola Info: *Unknown column 'jam_kegiatan'* / daftar info gagal dimuat setelah `git pull` | Database belum diperbarui ke Sesi 8. Jalankan [Pembaruan database Sesi 8](#pembaruan-database-sesi-8--kelola-info-wajib-cukup-sekali). |
+| Kelola Info: tombol **Pilih file lampiran** tidak bereaksi / *MissingPluginException* | Paket `file_picker` baru ditambahkan: jalankan `flutter pub get`, lalu **stop** aplikasi dan jalankan ulang `flutter run`. |
+| Kelola Info: "Lampiran gagal disimpan" | Folder `backend/uploads/lampiran` harus bisa ditulis Apache (di Linux: `chmod 777 backend/uploads/lampiran`). |
+| Kelola Info: "Kegiatan ini sudah lewat lebih dari 2 hari…" | Info dengan hapus otomatis akan langsung terhapus jika kegiatannya sudah lewat 2 hari. Periksa tanggalnya, atau matikan sakelar **Hapus otomatis** untuk info tersebut. |
+| Info kegiatan hilang sendiri | Itu fitur **hapus otomatis**: info dihapus 2 hari setelah tanggal & jam kegiatannya (tanpa jam = setelah pukul 23.59). Matikan **Hapus otomatis** pada info yang ingin disimpan lebih lama. |
+| Guru tidak bisa login: "Akun Anda sedang dinonaktifkan" | Admin menonaktifkan akun itu. Aktifkan lagi di **Data Guru** → pilih guru → **Aktifkan Kembali**. |
 | Pengingat absen tidak muncul di Beranda | Pastikan **Pengaturan → Pengingat absen di Beranda** menyala, dan hari ini ada jadwal mengajar (bukan hari libur / cuti). Tarik layar Beranda ke bawah untuk memuat ulang. |
 | Cuti: "Sisa kuota cuti ... tinggal X hari" | Kuota tahun itu sudah terpakai / sedang diajukan. Admin bisa menambah kuota di **Pengaturan Sistem → Kuota cuti per tahun**, atau gunakan jenis **izin**. |
 | Jadwal Mengajar guru kosong | Admin belum mengatur jadwal guru tersebut (Kelola Jadwal Mengajar), atau database belum diperbarui ke Sesi 3. |

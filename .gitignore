@@ -9,7 +9,10 @@ desktop.ini
 # Pengaturan Docker pribadi (lihat .env.example)
 .env
 
-# Foto absen guru (data pribadi, tidak ikut di-commit)
+# File unggahan dari aplikasi (data pribadi / file admin, tidak ikut di-commit)
+backend/uploads/lampiran/*
+!backend/uploads/lampiran/index.html
+!backend/uploads/lampiran/jadwal-pengambilan-raport-semester-ganjil.pdf
 backend/uploads/absen/*
 !backend/uploads/absen/.htaccess
 !backend/uploads/absen/index.html

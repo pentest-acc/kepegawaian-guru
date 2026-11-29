@@ -99,13 +99,16 @@ CREATE TABLE info_kegiatan (
   isi               TEXT             NOT NULL,
   kategori          ENUM('Pengumuman','Rapat','Acara','Libur','Lainnya') NOT NULL DEFAULT 'Pengumuman',
   tanggal_kegiatan  DATE             NOT NULL,
+  jam_kegiatan      TIME             NULL COMMENT 'Jam mulai kegiatan (kosong = sepanjang hari)',
   lampiran          VARCHAR(255)     NULL COMMENT 'Path file lampiran yang bisa diunduh guru',
   status            ENUM('draf','terbit') NOT NULL DEFAULT 'terbit',
+  hapus_otomatis    BOOLEAN          NOT NULL DEFAULT 1 COMMENT 'Dihapus otomatis 2 hari setelah kegiatan',
   dibuat_oleh       INT UNSIGNED     NULL,
   dibuat_pada       DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
   diubah_pada       DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id_info),
   KEY idx_info_tanggal (tanggal_kegiatan),
+  KEY idx_info_hapus (hapus_otomatis, tanggal_kegiatan),
   CONSTRAINT fk_info_pembuat FOREIGN KEY (dibuat_oleh)
     REFERENCES pengguna (id_pengguna) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -341,23 +344,25 @@ VALUES
   (4, 'Jumat',  '07:30:00', '08:40:00', 'SD', '3A', 'Pendidikan Agama Islam');
 
 -- Info kegiatan contoh (lampiran ada di backend/uploads/lampiran/)
-INSERT INTO info_kegiatan (judul, isi, kategori, tanggal_kegiatan, lampiran, status, dibuat_oleh, dibuat_pada)
+-- Tanggal dibuat relatif terhadap hari import, karena info kegiatan otomatis
+-- terhapus 2 hari setelah kegiatannya lewat (lihat backend/core/info.php).
+INSERT INTO info_kegiatan (judul, isi, kategori, tanggal_kegiatan, jam_kegiatan, lampiran, status, dibuat_oleh, dibuat_pada)
 VALUES
   ('Pengumuman Pengambilan Raport UAS Semester Ganjil',
    'Pengambilan raport hasil UAS semester ganjil dilaksanakan oleh orang tua/wali murid di kelas masing-masing pukul 08.00-11.00 WIB. Wali kelas dimohon menyiapkan raport dan daftar hadir orang tua paling lambat dua hari sebelumnya. Jadwal per kelas dapat diunduh pada lampiran.',
-   'Pengumuman', '2026-12-19', 'jadwal-pengambilan-raport-semester-ganjil.pdf', 'terbit', 1, '2026-10-04 07:30:00'),
+   'Pengumuman', CURDATE() + INTERVAL 21 DAY, '08:00:00', 'jadwal-pengambilan-raport-semester-ganjil.pdf', 'terbit', 1, NOW() - INTERVAL 5 DAY),
   ('Rapat Guru Bulanan',
-   'Rapat koordinasi seluruh guru KB, TK, dan SD di ruang guru pukul 13.00 WIB. Agenda: evaluasi pembelajaran bulan September dan persiapan kegiatan akhir Oktober. Mohon hadir tepat waktu.',
-   'Rapat', '2026-10-15', NULL, 'terbit', 1, '2026-10-06 09:00:00'),
+   'Rapat koordinasi seluruh guru KB, TK, dan SD di ruang guru pukul 13.00 WIB. Agenda: evaluasi pembelajaran bulan ini dan persiapan kegiatan bulan depan. Mohon hadir tepat waktu.',
+   'Rapat', CURDATE() + INTERVAL 3 DAY, '13:00:00', NULL, 'terbit', 1, NOW() - INTERVAL 4 DAY),
   ('Pelatihan Penggunaan Aplikasi Kepegawaian Guru',
    'Seluruh guru diharapkan mengikuti pelatihan penggunaan aplikasi kepegawaian (absen online, pengajuan cuti, dan info kegiatan) di ruang komputer pukul 13.30 WIB. Silakan membawa HP masing-masing.',
-   'Acara', '2026-10-20', NULL, 'terbit', 1, '2026-10-07 10:15:00'),
+   'Acara', CURDATE() + INTERVAL 7 DAY, '13:30:00', NULL, 'terbit', 1, NOW() - INTERVAL 3 DAY),
   ('Batas Pengumpulan Perangkat Ajar Semester Ganjil',
-   'Guru dimohon mengumpulkan perangkat ajar (modul ajar dan asesmen) semester ganjil kepada Kepala Sekolah unit masing-masing paling lambat Sabtu, 17 Oktober 2026.',
-   'Pengumuman', '2026-10-17', NULL, 'terbit', 1, '2026-10-08 08:00:00'),
-  ('Upacara Peringatan Hari Sumpah Pemuda',
-   'Upacara peringatan Hari Sumpah Pemuda dilaksanakan di halaman sekolah pukul 07.00 WIB. Guru dan siswa SD memakai seragam putih-merah, siswa KB/TK memakai seragam olahraga.',
-   'Acara', '2026-10-28', NULL, 'terbit', 1, '2026-10-09 07:45:00');
+   'Guru dimohon mengumpulkan perangkat ajar (modul ajar dan asesmen) semester ganjil kepada Kepala Sekolah unit masing-masing paling lambat tanggal kegiatan ini.',
+   'Pengumuman', CURDATE() + INTERVAL 10 DAY, NULL, NULL, 'terbit', 1, NOW() - INTERVAL 2 DAY),
+  ('Upacara Peringatan Hari Besar Nasional',
+   'Upacara dilaksanakan di halaman sekolah pukul 07.00 WIB. Guru dan siswa SD memakai seragam putih-merah, siswa KB/TK memakai seragam olahraga.',
+   'Acara', CURDATE() + INTERVAL 14 DAY, '07:00:00', NULL, 'terbit', 1, NOW() - INTERVAL 1 DAY);
 
 -- Hari libur contoh (sesuai Project Charter)
 INSERT INTO hari_libur (tanggal, keterangan)

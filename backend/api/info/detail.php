@@ -8,6 +8,7 @@ require_once __DIR__ . '/../../core/info.php';
 
 wajib_method('GET');
 $pengguna = wajib_login();
+bersihkan_info_kedaluwarsa();
 
 $idInfo = (int) ($_GET['id'] ?? 0);
 

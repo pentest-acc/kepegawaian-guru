@@ -15,7 +15,8 @@ backend/
 │   ├── koneksi.php    # koneksi PDO ke MySQL -> db()
 │   ├── respon.php     # kirim_json(), ambil_input(), url_backend(), dll.
 │   ├── auth.php       # buat token, cek login (wajib_login), dll.
-│   ├── info.php       # query & format data info kegiatan
+│   ├── info.php       # query & format info kegiatan, hapus otomatis 2 hari setelah kegiatan, simpan lampiran
+│   ├── guru.php       # menu Data Guru: validasi tambah/ubah guru, kata sandi acak
 │   ├── jadwal.php     # daftar hari/unit, urutan & format data jadwal mengajar (+ gedung)
 │   ├── absen.php      # aturan absen per mapel: status terlambat, libur, jarak GPS, simpan foto
 │   ├── cuti.php       # aturan cuti/izin/sakit: hari kerja, kuota, bertumpuk, lampiran
@@ -54,7 +55,17 @@ backend/
 │   │   ├── batal.php      # batalkan pengajuan yang masih menunggu
 │   │   └── lampiran.php   # ambil foto lampiran (wajib login)
 │   └── admin/             # khusus role admin
+│       ├── dashboard.php  # ringkasan Dashboard: kehadiran hari ini, mapel belum diabsen, guru cuti
 │       ├── guru.php       # daftar guru (untuk memilih guru)
+│       ├── guru/          # menu Data Guru
+│       │   ├── daftar.php      # daftar + filter status/unit + cari
+│       │   ├── simpan.php      # tambah / ubah guru (+ kata sandi awal)
+│       │   ├── status.php      # aktifkan / nonaktifkan akun
+│       │   └── reset_sandi.php # buat kata sandi baru
+│       ├── info/          # menu Kelola Info Kegiatan
+│       │   ├── daftar.php # semua info (terbit & draf) + waktu hapus otomatis
+│       │   ├── simpan.php # tambah / ubah (+ lampiran file)
+│       │   └── hapus.php
 │       ├── absensi/
 │       │   ├── harian.php # monitoring absensi semua guru pada satu tanggal
 │       │   └── ubah.php   # admin menandai / mengubah kehadiran satu mapel
@@ -75,7 +86,7 @@ backend/
 │           └── simpan_absen.php
 └── uploads/
     ├── .htaccess      # melarang file PHP dijalankan di folder unggahan
-    ├── lampiran/      # file lampiran info kegiatan (PDF, dll.)
+    ├── lampiran/      # file lampiran info kegiatan (PDF, Word, gambar; bisa diunduh guru; file unggahan tidak ikut di-commit)
     ├── absen/         # foto absen (PRIBADI: tidak bisa dibuka langsung, tidak ikut di-commit)
     ├── cuti/          # foto lampiran cuti, mis. surat dokter (PRIBADI, tidak ikut di-commit)
     └── profil/        # foto profil (PRIBADI, tidak ikut di-commit)
@@ -114,7 +125,15 @@ Alamat dasar (Laragon/XAMPP): `http://localhost/kepegawaian-guru/backend/api`
 | GET | `/info/detail.php?id=1` | Ya | Detail satu info |
 | POST | `/info/tandai.php` | Ya | Tandai/lepas bintang: `{"id_info": 1, "penting": true}` |
 | GET | `/jadwal/saya.php` | Ya | Jadwal mengajar mingguan guru yang login + hari libur pada rentang tanggal. Parameter opsional: `dari`, `sampai` (format `YYYY-MM-DD`, default minggu ini Senin–Sabtu, maks. 62 hari) |
+| GET | `/admin/dashboard.php` | Admin | Ringkasan Dashboard hari ini (lihat contoh di bawah) |
 | GET | `/admin/guru.php` | Admin | Daftar guru + jumlah jadwalnya. Parameter opsional: `cari` (nama/NIY) |
+| GET | `/admin/guru/daftar.php` | Admin | Data Guru: `status` (`semua`/`aktif`/`nonaktif`), `unit` (KB/TK/SD), `cari` (nama/NIY/email) — opsional. Berisi data profil, `nama_tampil`, `jumlah_jadwal`, `dibuat_pada` + `jumlah` per status |
+| POST | `/admin/guru/simpan.php` | Admin | Tambah guru, atau ubah jika mengirim `id_pengguna` (lihat contoh di bawah) |
+| POST | `/admin/guru/status.php` | Admin | `{"id_pengguna": 3, "status": "nonaktif"}` — nonaktif = langsung keluar dari semua perangkat & tidak bisa login |
+| POST | `/admin/guru/reset_sandi.php` | Admin | `{"id_pengguna": 3}` → `sandi_baru` (kata sandi acak, tampilkan sekali); semua perangkat guru dikeluarkan & kunci login dibuka |
+| GET | `/admin/info/daftar.php` | Admin | Kelola Info: semua info termasuk draf. `status` (`semua`/`terbit`/`draf`), `cari` — opsional. Berisi `waktu_hapus`, `jumlah_penting`, `baru_dihapus` |
+| POST | `/admin/info/simpan.php` | Admin | Tambah / ubah info (multipart, lihat contoh di bawah) |
+| POST | `/admin/info/hapus.php` | Admin | `{"id_info": 3}` — hapus info + file lampirannya |
 | GET | `/admin/jadwal/daftar.php?id_pengguna=2` | Admin | Seluruh jadwal mingguan seorang guru |
 | POST | `/admin/jadwal/simpan.php` | Admin | Tambah jadwal, atau ubah jika mengirim `id_jadwal` (termasuk gedung `id_lokasi`) |
 | POST | `/admin/jadwal/hapus.php` | Admin | Hapus jadwal: `{"id_jadwal": 5}` |
@@ -217,7 +236,85 @@ Contoh `info/daftar.php?batas=1`:
 }
 ```
 
-`penting` milik masing-masing guru (dari tabel `info_penting`). Info berstatus `draf` tidak ikut tampil.
+`penting` milik masing-masing guru (dari tabel `info_penting`). Info berstatus `draf` tidak ikut tampil. Sejak Sesi 8 setiap info juga berisi `jam_kegiatan` (`"08:00"`, atau `null` = sepanjang hari).
+
+### Hapus otomatis info kegiatan (Sesi 8)
+
+Agar info lama tidak menumpuk, info dengan `hapus_otomatis = 1` (bawaan) **dihapus 2 hari setelah kegiatannya**, beserta file lampirannya dan tanda bintangnya:
+
+| Kegiatan | Terhapus |
+|---|---|
+| Rapat 1 November pukul 08.00 | 3 November pukul 08.00 |
+| Libur 21 Desember (tanpa jam) | 23 Desember pukul 23.59 |
+
+- Pembersihan dijalankan oleh `bersihkan_info_kedaluwarsa()` (di `core/info.php`) setiap kali `info/daftar.php`, `info/detail.php`, `admin/info/daftar.php`, atau `admin/dashboard.php` dibuka — tidak perlu cron / Task Scheduler.
+- Lama waktunya diatur oleh konstanta `INFO_HAPUS_SETELAH` (hari) di `core/info.php`.
+- Info yang tidak ingin dihapus: kirim `hapus_otomatis = 0` saat menyimpan (sakelar **Hapus otomatis** di aplikasi).
+
+### POST `/admin/info/simpan.php`
+
+`multipart/form-data` (karena bisa membawa file):
+
+| Isian | Keterangan |
+|---|---|
+| `id_info` | Kosong = tambah, diisi = ubah |
+| `judul` | 5–150 karakter |
+| `isi` | 10–5000 karakter |
+| `kategori` | `Pengumuman`, `Rapat`, `Acara`, `Libur`, `Lainnya` |
+| `tanggal_kegiatan` | `YYYY-MM-DD` |
+| `jam_kegiatan` | `HH:MM`, boleh kosong (sepanjang hari) |
+| `status` | `terbit` (tampil di aplikasi guru) atau `draf` |
+| `hapus_otomatis` | `1` (bawaan) atau `0` |
+| `lampiran` | File opsional: PDF, JPG/PNG/WEBP, Word, Excel, PowerPoint; maks. 10 MB. Jenis isi file diperiksa (bukan hanya ekstensinya). Disimpan sebagai `a1b2c3d4-nama-file.pdf` |
+| `hapus_lampiran` | `1` = buang lampiran lama (saat mengubah) |
+
+- `201` "Info ditambahkan." / `200` "Info diperbarui." + `data.info`.
+- `422` jika isian tidak valid, atau jika kegiatan sudah lewat lebih dari 2 hari padahal `hapus_otomatis = 1` (info akan langsung terhapus).
+- `404` jika info sudah tidak ada (mis. sudah terhapus otomatis).
+
+### POST `/admin/guru/simpan.php`
+
+```json
+{
+  "nomor_induk": "12345678913",
+  "nama_lengkap": "Dewi Lestari",
+  "gelar": "S.Pd.",
+  "email": "dewi@contoh.test",
+  "no_hp": "081200000005",
+  "jenis_kelamin": "P",
+  "unit": "TK",
+  "jabatan": "Wali Kelas",
+  "kata_sandi": ""
+}
+```
+
+- Tambahkan `"id_pengguna": 5` untuk **mengubah** (kata sandi tidak ikut diubah). Aturan isian sama dengan pendaftaran akun.
+- Saat menambah, `kata_sandi` kosong = dibuat otomatis (8 huruf/angka yang mudah dibaca) dan dikirim balik sebagai `data.sandi_awal` (**hanya sekali**). Jika admin mengisi kata sandi sendiri, `sandi_awal` bernilai `null`.
+- `409` jika NIY/email sudah dipakai akun lain; `422` jika isian tidak valid (`data.kesalahan` per kolom).
+- Guru tidak dihapus agar riwayat absen & cuti tetap utuh; cukup dinonaktifkan lewat `admin/guru/status.php`.
+
+### GET `/admin/dashboard.php`
+
+```json
+{
+  "tanggal": "2026-11-26",
+  "hari": "Kamis",
+  "waktu_server": "2026-11-26 11:05:00",
+  "libur": null,
+  "kehadiran": {
+    "mapel": 5, "diabsen": 2, "terlambat": 1, "izin": 1, "alpa": 0,
+    "belum_absen": 1, "berlangsung": 0, "belum_mulai": 1, "guru_mengajar": 3
+  },
+  "perlu_perhatian": [
+    { "id_pengguna": 2, "nama_tampil": "Guru Contoh, S.Pd.", "mata_pelajaran": "Matematika",
+      "unit": "SD", "kelas": "3B", "jam_mulai": "09:30", "jam_selesai": "10:40" }
+  ],
+  "guru_cuti": [ { "id_pengguna": 3, "nama_tampil": "Siti Rahmawati, S.Pd.", "jenis": "sakit" } ],
+  "jumlah": { "guru_aktif": 3, "cuti_menunggu": 1, "info_terbit": 5 }
+}
+```
+
+`diabsen` = hadir + terlambat; `izin` = izin/sakit/cuti (termasuk cuti yang disetujui); `belum_absen` = mapel yang sudah selesai tetapi belum diabsen (isinya ada di `perlu_perhatian`). Hanya guru **aktif** yang dihitung. Pada hari Minggu/libur, `libur` berisi keterangannya dan semua angka 0.
 
 ### Jadwal mengajar = jadwal mingguan
 
@@ -594,6 +691,7 @@ Invoke-RestMethod -Method Post -Uri http://localhost/kepegawaian-guru/backend/ap
 - Semua query memakai *prepared statement* (aman dari SQL Injection).
 - Login dikunci sementara setelah 5 kali salah kata sandi (per akun), mencegah tebak-tebakan kata sandi.
 - Folder `uploads/` tidak bisa menjalankan file PHP (lihat `uploads/.htaccess`), jadi file unggahan tidak bisa dipakai untuk menyusupkan skrip.
+- Lampiran info (`uploads/lampiran/`) memang bisa diunduh langsung, tetapi hanya menerima PDF/gambar/Word/Excel/PowerPoint yang **isi file-nya** dicek (`finfo`), dan namanya dibuat ulang oleh server.
 - Folder `uploads/absen/`, `uploads/cuti/`, dan `uploads/profil/` tertutup sama sekali (`Require all denied`); foto absen dan lampiran cuti hanya bisa diambil lewat `api/absen/foto.php` / `api/cuti/lampiran.php` oleh guru pemiliknya atau admin, dan foto profil lewat `api/profil/foto.php` oleh pengguna yang sudah login. Semuanya tidak ikut di-commit ke GitHub (lihat `.gitignore`).
 - Ubah kata sandi wajib memasukkan kata sandi lama dan dibatasi 5 kali salah per 15 menit. Pengguna bisa melihat & mengeluarkan perangkat lain yang login dengan akunnya.
 - Saat sudah di hosting: ubah `tampilkan_error` menjadi `false` di `config/app.php` dan pakai user database selain `root`.

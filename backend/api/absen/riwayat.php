@@ -23,6 +23,7 @@
 require_once __DIR__ . '/../../core/bootstrap.php';
 require_once __DIR__ . '/../../core/jadwal.php';
 require_once __DIR__ . '/../../core/absen.php';
+require_once __DIR__ . '/../../core/laporan.php';
 
 wajib_method('GET');
 $pengguna = wajib_login();
@@ -48,37 +49,6 @@ if (!preg_match('/^(\d{4})-(\d{2})$/', $bulan, $m)
 $awal  = $bulan . '-01';
 $akhir = date('Y-m-t', strtotime($awal));
 
-// ---------- Jadwal mingguan guru, dikelompokkan per hari ----------
-$stmt = db()->prepare(SQL_JADWAL . ' WHERE j.id_pengguna = ? ORDER BY j.jam_mulai');
-$stmt->execute([$idGuru]);
-$jadwalPerHari = [];
-foreach ($stmt->fetchAll() as $j) {
-    $jadwalPerHari[$j['hari']][] = $j;
-}
-
-// ---------- Absensi sebulan, dikelompokkan per tanggal ----------
-$stmt = db()->prepare(SQL_ABSENSI . ' WHERE a.id_pengguna = ? AND a.tanggal BETWEEN ? AND ?');
-$stmt->execute([$idGuru, $awal, $akhir]);
-$absensiPerTanggal = [];
-foreach ($stmt->fetchAll() as $a) {
-    $absensiPerTanggal[$a['tanggal']][] = $a;
-}
-
-// ---------- Hari libur & cuti yang disetujui ----------
-$stmt = db()->prepare('SELECT tanggal, keterangan FROM hari_libur WHERE tanggal BETWEEN ? AND ?');
-$stmt->execute([$awal, $akhir]);
-$hariLibur = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
-
-$stmt = db()->prepare(
-    "SELECT jenis, tanggal_mulai, tanggal_selesai
-       FROM cuti
-      WHERE id_pengguna = ? AND status = 'disetujui'
-        AND tanggal_mulai <= ? AND tanggal_selesai >= ?
-      ORDER BY tanggal_mulai"
-);
-$stmt->execute([$idGuru, $akhir, $awal]);
-$daftarCuti = $stmt->fetchAll();
-
 // ---------- Tanggal awal riwayat ----------
 $mulai = substr((string) $guru['dibuat_pada'], 0, 10);
 $stmt  = db()->prepare('SELECT MIN(tanggal) FROM absensi WHERE id_pengguna = ?');
@@ -88,40 +58,8 @@ if ($absenPertama && $absenPertama < $mulai) {
     $mulai = $absenPertama;
 }
 
-// ---------- Susun setiap tanggal dalam bulan ----------
-$daftarHari = [];
-$tgl = new DateTime($awal);
-while ($tgl->format('Y-m-d') <= $akhir) {
-    $tanggal  = $tgl->format('Y-m-d');
-    $namaHari = NAMA_HARI[(int) $tgl->format('N')];
-    $libur    = $namaHari === 'Minggu' ? 'Hari Minggu' : ($hariLibur[$tanggal] ?? null);
-
-    $cuti = null;
-    foreach ($daftarCuti as $c) {
-        if ($c['tanggal_mulai'] <= $tanggal && $c['tanggal_selesai'] >= $tanggal) {
-            $cuti = $c['jenis'];
-            break;
-        }
-    }
-
-    $jadwalHari = [];
-    if ($libur === null) {
-        foreach ($jadwalPerHari[$namaHari] ?? [] as $j) {
-            if (substr((string) $j['dibuat_pada'], 0, 10) <= $tanggal) {
-                $jadwalHari[] = $j;
-            }
-        }
-    }
-
-    $daftarHari[] = [
-        'tanggal' => $tanggal,
-        'hari'    => $namaHari,
-        'libur'   => $libur,
-        'cuti'    => $cuti,
-        'mapel'   => gabung_jadwal_absensi($jadwalHari, $absensiPerTanggal[$tanggal] ?? []),
-    ];
-    $tgl->modify('+1 day');
-}
+// ---------- Setiap tanggal dalam bulan (core/laporan.php) ----------
+$daftarHari = hari_riwayat_guru($guru, $awal, $akhir);
 
 kirim_json(200, true, 'Riwayat absen ' . $bulan . '.', [
     'bulan'           => $bulan,

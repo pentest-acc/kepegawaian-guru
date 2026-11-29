@@ -14,6 +14,7 @@ import 'package:kepegawaian_guru/services/info_service.dart';
 import 'package:kepegawaian_guru/services/jadwal_service.dart';
 import 'package:kepegawaian_guru/services/pemilih_foto.dart';
 import 'package:kepegawaian_guru/services/perangkat_absen.dart';
+import 'package:kepegawaian_guru/services/profil_service.dart';
 import 'package:kepegawaian_guru/services/session_service.dart';
 
 /// Contoh data pengguna seperti yang dikirim backend.
@@ -524,9 +525,43 @@ class PemilihFotoPalsu extends PemilihFoto {
 
   final List<bool> dariKamera = [];
 
+  /// Nama file yang dikembalikan.
+  String namaFile = 'surat_dokter.png';
+
   @override
-  Future<LampiranCuti?> ambil({required bool dariKamera}) async {
+  Future<FotoTerpilih?> ambil({
+    required bool dariKamera,
+    double maksSisi = 1800,
+    bool kameraDepan = false,
+  }) async {
     this.dariKamera.add(dariKamera);
-    return LampiranCuti(bytes: fotoPngKecil, namaFile: 'surat_dokter.png');
+    return FotoTerpilih(bytes: fotoPngKecil, namaFile: namaFile);
   }
 }
+
+// ============================ Profil & Pengaturan ===========================
+
+ProfilService buatProfilPalsu(
+  Future<http.Response> Function(http.Request request) server,
+) {
+  final sesi = SessionService();
+  final api = ApiService(
+    client: MockClient(server),
+    sesi: sesi,
+    baseUrl: 'http://server-tes/api',
+  );
+  return ProfilService(api: api, sesi: sesi);
+}
+
+/// Contoh data akun admin seperti yang dikirim backend.
+final Map<String, dynamic> jsonAdminContoh = {
+  ...jsonGuruContoh,
+  'id_pengguna': 1,
+  'nomor_induk': 'ADM001',
+  'nama_lengkap': 'Admin Yayasan',
+  'gelar': null,
+  'email': 'admin@contoh.test',
+  'role': 'admin',
+  'jabatan': 'Staf Tata Usaha',
+  'unit': null,
+};

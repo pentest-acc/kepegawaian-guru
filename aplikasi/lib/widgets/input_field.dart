@@ -18,6 +18,9 @@ class InputField extends StatefulWidget {
     this.textCapitalization = TextCapitalization.none,
     this.autofillHints,
     this.onSubmitted,
+    this.minLines,
+    this.maxLines = 1,
+    this.maxLength,
   });
 
   final String label;
@@ -31,6 +34,11 @@ class InputField extends StatefulWidget {
   final TextCapitalization textCapitalization;
   final Iterable<String>? autofillHints;
   final ValueChanged<String>? onSubmitted;
+
+  /// Untuk isian beberapa baris (mis. alamat). Tidak berlaku untuk sandi.
+  final int? minLines;
+  final int maxLines;
+  final int? maxLength;
 
   @override
   State<InputField> createState() => _InputFieldState();
@@ -54,6 +62,9 @@ class _InputFieldState extends State<InputField> {
           textCapitalization: widget.textCapitalization,
           autofillHints: widget.autofillHints,
           onFieldSubmitted: widget.onSubmitted,
+          minLines: widget.kataSandi ? null : widget.minLines,
+          maxLines: widget.kataSandi ? 1 : widget.maxLines,
+          maxLength: widget.maxLength,
           autovalidateMode: AutovalidateMode.onUserInteraction,
           style: const TextStyle(fontSize: 14, color: AppColors.teks),
           decoration: InputDecoration(

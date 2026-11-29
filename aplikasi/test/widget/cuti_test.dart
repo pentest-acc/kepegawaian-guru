@@ -572,9 +572,20 @@ void main() {
               'jabatan': 'Staf Tata Usaha',
             }),
             cutiService: buatCutiPalsu(server.tangani),
+            dashboardService: buatDashboardPalsu(
+              (_) async => responJson(
+                200,
+                true,
+                'Ringkasan dashboard.',
+                jsonDashboardContoh(cutiMenunggu: 2),
+              ),
+            ),
           ),
         ),
       );
+      await tester.pumpAndSettle();
+      await gulirSampai(tester, find.text('2 menunggu'));
+      await tester.ensureVisible(find.text('2 menunggu'));
       await tester.pumpAndSettle();
       expect(find.text('2 menunggu'), findsOneWidget);
       expect(find.text('Riwayat Absen Guru'), findsOneWidget);

@@ -364,7 +364,7 @@ void main() {
       await tester.tap(find.text('Tentang aplikasi'));
       await tester.pumpAndSettle();
       expect(find.text('Tentang Aplikasi'), findsOneWidget);
-      expect(find.text('0.7.0'), findsOneWidget);
+      expect(find.text('0.8.0'), findsOneWidget);
       expect(find.text('http://server-tes/api'), findsNothing);
     });
 
@@ -515,6 +515,14 @@ void main() {
             pengguna: Pengguna.fromJson(jsonAdminContoh),
             cutiService: buatCutiPalsu(server.tangani),
             profilService: buatProfilPalsu(server.tangani),
+            dashboardService: buatDashboardPalsu(
+              (_) async => responJson(
+                200,
+                true,
+                'Ringkasan dashboard.',
+                jsonDashboardContoh(),
+              ),
+            ),
           ),
         ),
       );

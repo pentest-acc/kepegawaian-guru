@@ -295,6 +295,8 @@ Admin bisa menambah banyak lokasi (mis. 3 gedung Yayasan yang terpencar) di menu
 
 File migrasi hanya untuk database lama yang datanya ingin dipertahankan. Untuk instalasi baru cukup import `db_kepegawaian_guru.sql`.
 
+Sesi 9 (Laporan PDF/Excel) **tidak mengubah struktur database**: laporan dihitung dari tabel `jadwal_mengajar`, `absensi`, `hari_libur`, `cuti`, `pengguna`, dan `pengaturan` (nama & alamat Yayasan untuk kop laporan diambil dari `pengaturan.nama_yayasan` dan `pengaturan.alamat_yayasan`).
+
 Menu **Data Guru** (Sesi 8) memakai tabel `pengguna` yang sudah ada: guru yang ditambahkan admin langsung `aktif`, menonaktifkan akun menghapus semua baris `token_login` guru itu, dan reset kata sandi juga menghapus token serta catatan `percobaan_login` (`akun:<id>` dan `ubah_sandi:<id>`) agar guru bisa langsung login.
 
 Sesi 7 (Profil & Pengaturan) juga tidak mengubah struktur database: kolom profil di tabel `pengguna` sudah ada sejak Sesi 1. Gagal memasukkan kata sandi lama saat ubah kata sandi dicatat di tabel `percobaan_login` dengan identitas `ubah_sandi:<id_pengguna>`.

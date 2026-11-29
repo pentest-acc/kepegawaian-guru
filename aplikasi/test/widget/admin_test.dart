@@ -228,7 +228,7 @@ void main() {
       await gulirSampai(tester, find.text('Laporan'));
       expect(find.text('5 guru aktif'), findsOneWidget);
       expect(find.text('2 menunggu'), findsOneWidget);
-      expect(find.text('Segera'), findsOneWidget);
+      expect(find.text('PDF & Excel'), findsOneWidget);
     });
 
     testWidgets('hari libur: tidak ada jadwal', (tester) async {

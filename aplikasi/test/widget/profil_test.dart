@@ -368,7 +368,7 @@ void main() {
       await tester.tap(find.text('Tentang aplikasi'));
       await tester.pumpAndSettle();
       expect(find.text('Tentang Aplikasi'), findsOneWidget);
-      expect(find.text('0.8.0'), findsOneWidget);
+      expect(find.text('0.9.0'), findsOneWidget);
       expect(find.text('http://server-tes/api'), findsNothing);
     });
 

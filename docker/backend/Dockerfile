@@ -16,4 +16,4 @@ RUN printf '<!doctype html><meta charset="utf-8"><title>Kepegawaian Guru</title>
 
 # Folder foto absen, lampiran cuti & foto profil harus bisa ditulis Apache (www-data). Di Windows/Mac
 # perintah chown boleh gagal (folder dari laptop sudah bisa ditulis).
-CMD ["bash", "-c", "cd /var/www/html/kepegawaian-guru/backend/uploads && mkdir -p absen cuti profil; chown www-data:www-data absen cuti profil 2>/dev/null || true; exec apache2-foreground"]
+CMD ["bash", "-c", "cd /var/www/html/kepegawaian-guru/backend/uploads && mkdir -p absen cuti profil lampiran; chown www-data:www-data absen cuti profil lampiran 2>/dev/null || true; exec apache2-foreground"]

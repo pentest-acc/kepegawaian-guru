@@ -9,12 +9,14 @@
  *   batas   = jumlah maksimal info (1-100, bawaan 100). Beranda memakai batas=5.
  *
  * Urutan: info yang paling baru dibuat tampil paling atas.
+ * Info yang kegiatannya sudah lewat 2 hari dihapus otomatis lebih dulu.
  */
 require_once __DIR__ . '/../../core/bootstrap.php';
 require_once __DIR__ . '/../../core/info.php';
 
 wajib_method('GET');
 $pengguna = wajib_login();
+bersihkan_info_kedaluwarsa();
 
 $cari    = mb_substr(trim((string) ($_GET['cari'] ?? '')), 0, 100);
 $penting = ($_GET['penting'] ?? '') === '1';

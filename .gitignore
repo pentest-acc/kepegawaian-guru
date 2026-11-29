@@ -16,3 +16,6 @@ backend/uploads/absen/*
 backend/uploads/cuti/*
 !backend/uploads/cuti/.htaccess
 !backend/uploads/cuti/index.html
+backend/uploads/profil/*
+!backend/uploads/profil/.htaccess
+!backend/uploads/profil/index.html

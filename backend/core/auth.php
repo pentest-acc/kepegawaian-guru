@@ -19,13 +19,14 @@ function buat_token($idPengguna, $perangkat)
     $berlaku = (int) $GLOBALS['config_app']['token_berlaku_hari'];
 
     $stmt = db()->prepare(
-        'INSERT INTO token_login (id_pengguna, token_hash, perangkat, kedaluwarsa_pada)
-         VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL ? DAY))'
+        'INSERT INTO token_login (id_pengguna, token_hash, perangkat, dibuat_pada, kedaluwarsa_pada)
+         VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL ? DAY))'
     );
     $stmt->execute([
         $idPengguna,
         hash('sha256', $token),
         mb_substr($perangkat !== '' ? $perangkat : 'Tidak diketahui', 0, 100),
+        date('Y-m-d H:i:s'), // waktu login (ditampilkan di daftar perangkat)
         $berlaku,
     ]);
 

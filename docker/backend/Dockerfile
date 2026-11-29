@@ -14,6 +14,6 @@ RUN docker-php-ext-install pdo_mysql \
 RUN printf '<!doctype html><meta charset="utf-8"><title>Kepegawaian Guru</title><p>Backend berjalan. API: <a href="/kepegawaian-guru/backend/api/">/kepegawaian-guru/backend/api/</a></p>' \
       > /var/www/html/index.html
 
-# Folder foto absen harus bisa ditulis Apache (www-data). Di Windows/Mac
+# Folder foto absen, lampiran cuti & foto profil harus bisa ditulis Apache (www-data). Di Windows/Mac
 # perintah chown boleh gagal (folder dari laptop sudah bisa ditulis).
-CMD ["bash", "-c", "mkdir -p /var/www/html/kepegawaian-guru/backend/uploads/absen /var/www/html/kepegawaian-guru/backend/uploads/cuti; chown www-data:www-data /var/www/html/kepegawaian-guru/backend/uploads/absen /var/www/html/kepegawaian-guru/backend/uploads/cuti 2>/dev/null || true; exec apache2-foreground"]
+CMD ["bash", "-c", "cd /var/www/html/kepegawaian-guru/backend/uploads && mkdir -p absen cuti profil; chown www-data:www-data absen cuti profil 2>/dev/null || true; exec apache2-foreground"]

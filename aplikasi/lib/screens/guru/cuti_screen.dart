@@ -494,7 +494,10 @@ class _LembarDetailState extends State<_LembarDetail> {
             child: const Text('Tidak'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.merah),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.merah,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Ya, batalkan'),
           ),

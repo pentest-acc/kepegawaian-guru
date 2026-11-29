@@ -136,8 +136,11 @@ class _InfoDetailScreenState extends State<InfoDetailScreen> {
           const SizedBox(height: 16),
           _BarisKeterangan(
             ikon: Icons.event_rounded,
-            label: 'Tanggal kegiatan',
-            nilai: FormatTanggal.panjang(_info.tanggalKegiatan),
+            label: 'Waktu kegiatan',
+            nilai: _info.jamTampil == null
+                ? FormatTanggal.panjang(_info.tanggalKegiatan)
+                : '${FormatTanggal.panjang(_info.tanggalKegiatan)}, '
+                      'pukul ${_info.jamTampil} WIB',
           ),
           const SizedBox(height: 10),
           _BarisKeterangan(

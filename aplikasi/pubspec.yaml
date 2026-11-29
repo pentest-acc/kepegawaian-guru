@@ -3,7 +3,7 @@ description: "Aplikasi Sistem Informasi Kepegawaian Guru Yayasan Tiara Harapan J
 publish_to: 'none'
 
 # versi aplikasi: <versi>+<nomor build>
-version: 0.7.0+7
+version: 0.8.0+8
 
 environment:
   sdk: ^3.11.0
@@ -31,6 +31,8 @@ dependencies:
   geolocator: ^14.1.2
   # Cuti/Izin: melampirkan foto surat dokter (dari kamera atau galeri)
   image_picker: ^1.2.4
+  # Kelola Info (admin): memilih file lampiran (PDF, Word, Excel, gambar)
+  file_picker: ^13.4.1
 
 dev_dependencies:
   flutter_test:

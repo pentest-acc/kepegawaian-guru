@@ -317,6 +317,7 @@ File PDF & Excel **dibuat di aplikasi** (paket `pdf` & `excel`); backend hanya m
 - `pengajuan[]`: semua pengajuan yang tanggalnya beririsan dengan periode (format sama dengan `admin/cuti/daftar.php`) + `hari_dalam_periode` (hari kerja di dalam periode).
 - `guru[]`: per guru — `hari_cuti`, `hari_izin`, `hari_sakit` (hanya yang **disetujui**, di dalam periode), `jumlah_pengajuan`, `kuota` (kuota cuti tahun `tahun_kuota` = tahun tanggal akhir periode).
 - `jumlah`: jumlah pengajuan per status (`semua`, `menunggu`, `disetujui`, `ditolak`).
+- `ditandai_admin[]`: setiap mapel yang **ditandai admin** izin/sakit/cuti di Monitoring Absensi (`absensi.status`) pada tanggal yang **tidak** tercakup pengajuan disetujui (tanggal, guru, mapel, status, keterangan, `ditandai_oleh`). Ringkasannya per guru ada di `guru[].ditandai_admin` = `{izin, sakit, cuti, hari}` (jumlah tanggal berbeda; `hari` = total tanggal). Hanya informasi: tidak memotong kuota dan tidak ikut `hari_cuti/izin/sakit`.
 
 ### GET `/admin/dashboard.php`
 

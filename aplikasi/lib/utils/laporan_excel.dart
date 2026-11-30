@@ -249,7 +249,8 @@ Uint8List buatExcelKehadiran(LaporanKehadiran laporan) {
   return _simpan(buku);
 }
 
-/// Excel laporan cuti: lembar "Ringkasan per Guru" + "Daftar Pengajuan".
+/// Excel laporan cuti: lembar "Ringkasan per Guru", "Daftar Pengajuan", dan
+/// "Ditandai Admin" (izin/sakit/cuti dari Monitoring tanpa pengajuan).
 Uint8List buatExcelCuti(LaporanCuti laporan) {
   final buku = _bukuBaru('Ringkasan per Guru');
 
@@ -268,6 +269,10 @@ Uint8List buatExcelCuti(LaporanCuti laporan) {
       'Cuti Terpakai ${laporan.tahunKuota}',
       'Menunggu ${laporan.tahunKuota}',
       'Sisa Kuota ${laporan.tahunKuota}',
+      'Ditandai Admin: Izin (hari)*',
+      'Ditandai Admin: Sakit (hari)*',
+      'Ditandai Admin: Cuti (hari)*',
+      'Ditandai Admin: Total Hari*',
     ]);
   for (var i = 0; i < laporan.guru.length; i++) {
     final g = laporan.guru[i];
@@ -284,6 +289,10 @@ Uint8List buatExcelCuti(LaporanCuti laporan) {
       g.kuota?.terpakai,
       g.kuota?.diajukan,
       g.kuota?.sisa,
+      g.ditandaiIzin,
+      g.ditandaiSakit,
+      g.ditandaiCuti,
+      g.hariDitandai,
     ]);
   }
   ringkasan
@@ -300,6 +309,10 @@ Uint8List buatExcelCuti(LaporanCuti laporan) {
       null,
       null,
       null,
+      null,
+      null,
+      null,
+      laporan.totalHariDitandai,
     ], total: true)
     ..kosong()
     ..teks(
@@ -307,7 +320,30 @@ Uint8List buatExcelCuti(LaporanCuti laporan) {
       'hari libur tidak dihitung). Cuti memotong kuota tahunan; izin & sakit '
       'tidak.',
     )
-    ..lebar(const [5, 14, 30, 7, 11, 11, 11, 12, 13, 15, 13, 13]);
+    ..teks(
+      '*Ditandai Admin = hari ketika admin menandai izin/sakit/cuti di '
+      'Monitoring Absensi TANPA pengajuan yang disetujui (rincian di lembar '
+      '"Ditandai Admin"). Hanya informasi: tidak memotong kuota dan tidak '
+      'termasuk hari resmi.',
+    )
+    ..lebar(const [
+      5,
+      14,
+      30,
+      7,
+      11,
+      11,
+      11,
+      12,
+      13,
+      15,
+      13,
+      13,
+      15,
+      15,
+      15,
+      15,
+    ]);
 
   final daftar = _Lembar(buku['Daftar Pengajuan'])
     ..kop(laporan, 'LAPORAN CUTI, IZIN, DAN SAKIT GURU — DAFTAR PENGAJUAN')
@@ -354,6 +390,49 @@ Uint8List buatExcelCuti(LaporanCuti laporan) {
     daftar.teks('Tidak ada pengajuan pada periode ini.');
   }
   daftar.lebar(const [5, 14, 28, 6, 8, 13, 14, 11, 12, 40, 11, 17, 22, 17, 30]);
+
+  final tanda = _Lembar(buku['Ditandai Admin'])
+    ..kop(laporan, 'IZIN / SAKIT / CUTI DITANDAI ADMIN TANPA PENGAJUAN')
+    ..kepala(const [
+      'Tanggal',
+      'NIY',
+      'Nama Guru',
+      'Unit',
+      'Kelas',
+      'Mata Pelajaran',
+      'Jam Mulai',
+      'Jam Selesai',
+      'Status',
+      'Keterangan',
+      'Ditandai Oleh',
+    ]);
+  for (final t in laporan.ditandaiAdmin) {
+    tanda.isi([
+      _tanggal.format(t.tanggal),
+      t.nomorInduk,
+      t.namaTampil,
+      t.unit,
+      t.kelas,
+      t.mataPelajaran,
+      t.jamMulai,
+      t.jamSelesai,
+      t.statusTampil,
+      t.keterangan,
+      t.ditandaiOleh,
+    ]);
+  }
+  if (laporan.ditandaiAdmin.isEmpty) {
+    tanda.teks(
+      'Tidak ada izin / sakit / cuti yang ditandai admin tanpa pengajuan.',
+    );
+  }
+  tanda
+    ..kosong()
+    ..teks(
+      'Satu baris = satu mapel yang ditandai admin di Monitoring Absensi pada '
+      'tanggal yang tidak memiliki pengajuan cuti/izin/sakit yang disetujui.',
+    )
+    ..lebar(const [12, 14, 28, 6, 8, 26, 10, 11, 10, 36, 22]);
 
   return _simpan(buku);
 }

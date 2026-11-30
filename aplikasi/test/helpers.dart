@@ -877,9 +877,30 @@ Map<String, dynamic> jsonLaporanCutiContoh() => {
       'hari_sakit': 0,
       'jumlah_pengajuan': 2,
       'kuota': jsonKuotaContoh(),
+      'ditandai_admin': {'izin': 0, 'sakit': 1, 'cuti': 0, 'hari': 1},
     },
   ],
   'jumlah': {'semua': 2, 'menunggu': 1, 'disetujui': 1, 'ditolak': 0},
+  'ditandai_admin': [
+    for (final (mapel, jam) in [
+      ('Matematika', '07:30'),
+      ('Matematika', '09:30'),
+    ])
+      {
+        'tanggal': '2026-11-24',
+        'id_pengguna': 2,
+        'nomor_induk': '12345678910',
+        'nama_tampil': 'Guru Contoh, S.Pd.',
+        'unit': 'SD',
+        'kelas': '3A',
+        'mata_pelajaran': mapel,
+        'jam_mulai': jam,
+        'jam_selesai': jam == '07:30' ? '09:00' : '10:40',
+        'status': 'sakit',
+        'keterangan': 'Sakit, kabar dari wali kelas',
+        'ditandai_oleh': 'Admin Yayasan',
+      },
+  ],
 };
 
 /// Penyimpan file palsu: mencatat file yang "diunduh".

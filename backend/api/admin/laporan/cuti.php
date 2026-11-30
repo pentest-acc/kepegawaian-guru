@@ -9,6 +9,12 @@
  *   guru      : ringkasan per guru: hari cuti/izin/sakit yang DISETUJUI di dalam
  *               periode (hari kerja) + kuota cuti tahunan (tahun tanggal akhir)
  *   jumlah    : jumlah pengajuan per status
+ *   ditandai_admin : mapel yang DITANDAI ADMIN izin/sakit/cuti di Monitoring
+ *               Absensi pada tanggal yang TIDAK punya pengajuan disetujui.
+ *               Hanya sebagai informasi (tidak memotong kuota, tidak dihitung
+ *               sebagai hari resmi), mis. untuk meminta pengajuan susulan.
+ *               Per guru tersedia di guru[].ditandai_admin (hari per jenis +
+ *               total hari berbeda).
  * unit opsional (KB/TK/SD).
  */
 require_once __DIR__ . '/../../../core/bootstrap.php';
@@ -46,7 +52,50 @@ foreach ($baris as $b) {
     }
 }
 
-// Ringkasan per guru (semua guru aktif di unit itu + guru yang punya pengajuan)
+// Mapel yang ditandai admin izin/sakit/cuti tanpa pengajuan yang disetujui
+$sqlTanda = "SELECT a.tanggal, a.id_pengguna, a.status, a.mata_pelajaran, a.unit, a.kelas,
+                    a.jam_mulai, a.jam_selesai, a.keterangan,
+                    p.nomor_induk, p.nama_lengkap, p.gelar,
+                    k.nama_lengkap AS nama_penanda, k.gelar AS gelar_penanda
+               FROM absensi a
+               JOIN pengguna p ON p.id_pengguna = a.id_pengguna
+          LEFT JOIN pengguna k ON k.id_pengguna = a.dikoreksi_oleh
+              WHERE a.status IN ('izin', 'sakit', 'cuti')
+                AND a.tanggal BETWEEN ? AND ?
+                AND NOT EXISTS (
+                    SELECT 1 FROM cuti c
+                     WHERE c.id_pengguna = a.id_pengguna AND c.status = 'disetujui'
+                       AND a.tanggal BETWEEN c.tanggal_mulai AND c.tanggal_selesai)";
+$nilaiTanda = [$dari, $sampai];
+if ($unit !== null) {
+    $sqlTanda    .= ' AND p.unit = ?';
+    $nilaiTanda[] = $unit;
+}
+$stmt = db()->prepare($sqlTanda . ' ORDER BY a.tanggal, p.nama_lengkap, a.jam_mulai');
+$stmt->execute($nilaiTanda);
+$ditandai     = [];
+$tandaPerGuru = [];   // id_pengguna => ['izin' => [tanggal => true], ..., 'hari' => [...]]
+foreach ($stmt->fetchAll() as $a) {
+    $id = (int) $a['id_pengguna'];
+    $tandaPerGuru[$id][$a['status']][$a['tanggal']] = true;
+    $tandaPerGuru[$id]['hari'][$a['tanggal']]       = true;
+    $ditandai[] = [
+        'tanggal'        => $a['tanggal'],
+        'id_pengguna'    => $id,
+        'nomor_induk'    => $a['nomor_induk'],
+        'nama_tampil'    => nama_dengan_gelar($a['nama_lengkap'], $a['gelar']),
+        'unit'           => $a['unit'],
+        'kelas'          => $a['kelas'],
+        'mata_pelajaran' => $a['mata_pelajaran'],
+        'jam_mulai'      => jam_pendek($a['jam_mulai']),
+        'jam_selesai'    => jam_pendek($a['jam_selesai']),
+        'status'         => $a['status'],
+        'keterangan'     => $a['keterangan'],
+        'ditandai_oleh'  => $a['nama_penanda'] === null ? null : nama_dengan_gelar($a['nama_penanda'], $a['gelar_penanda']),
+    ];
+}
+
+// Ringkasan per guru (semua guru aktif di unit itu + guru yang punya data)
 $sqlGuru   = "SELECT * FROM pengguna WHERE role = 'guru'";
 $nilaiGuru = [];
 if ($unit !== null) {
@@ -60,7 +109,7 @@ $tahunKuota   = (int) substr($sampai, 0, 4);
 $guru = [];
 foreach ($stmt->fetchAll() as $g) {
     $id = (int) $g['id_pengguna'];
-    if ($g['status'] !== 'aktif' && !isset($adaPengajuan[$id])) {
+    if ($g['status'] !== 'aktif' && !isset($adaPengajuan[$id]) && !isset($tandaPerGuru[$id])) {
         continue;
     }
     $kuota  = kuota_cuti($id, $tahunKuota);
@@ -77,6 +126,12 @@ foreach ($stmt->fetchAll() as $g) {
             return (int) $b['id_pengguna'] === $id;
         })),
         'kuota'          => $kuota,
+        'ditandai_admin' => [
+            'izin'  => count($tandaPerGuru[$id]['izin'] ?? []),
+            'sakit' => count($tandaPerGuru[$id]['sakit'] ?? []),
+            'cuti'  => count($tandaPerGuru[$id]['cuti'] ?? []),
+            'hari'  => count($tandaPerGuru[$id]['hari'] ?? []),   // tanggal berbeda
+        ],
     ];
 }
 
@@ -90,4 +145,5 @@ kirim_json(200, true, 'Laporan cuti/izin: ' . count($pengajuan) . ' pengajuan.',
     'pengajuan'   => $pengajuan,
     'guru'        => $guru,
     'jumlah'      => $jumlah,
+    'ditandai_admin' => $ditandai,
 ]);

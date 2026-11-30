@@ -455,7 +455,8 @@ class _LaporanScreenState extends State<LaporanScreen> {
               ? 'PDF berisi rekap per guru siap cetak (kop Yayasan & tanda '
                     'tangan). Excel berisi rekap + rincian setiap mapel.'
               : 'PDF & Excel berisi ringkasan per guru (hari cuti/izin/sakit, '
-                    'kuota) dan daftar semua pengajuan.',
+                    'kuota), daftar semua pengajuan, dan izin/sakit/cuti yang '
+                    'ditandai admin tanpa pengajuan.',
           style: const TextStyle(fontSize: 12, color: AppColors.teksAbu),
         ),
       ],
@@ -492,6 +493,40 @@ class _LaporanScreenState extends State<LaporanScreen> {
           _Angka('Ditolak', '${data.jumlahDitolak}', AppColors.merah),
         ],
       ),
+      if (data.totalHariDitandai > 0) ...[
+        const SizedBox(height: 10),
+        Container(
+          key: const Key('info-ditandai-admin'),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF4E0),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.info_outline_rounded,
+                size: 20,
+                color: Color(0xFFB7791F),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${data.totalHariDitandai} hari izin/sakit/cuti ditandai '
+                  'admin di Monitoring Absensi tanpa pengajuan. Hanya '
+                  'informasi (tidak memotong kuota); rinciannya ada di PDF & '
+                  'Excel.',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF8A5A0B),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
       const SizedBox(height: 10),
       _Kotak(
         padding: EdgeInsets.zero,
@@ -518,7 +553,8 @@ class _LaporanScreenState extends State<LaporanScreen> {
                 subtitle: Text(
                   'Cuti ${g.hariCuti} • Izin ${g.hariIzin} • Sakit '
                   '${g.hariSakit}  |  Sisa kuota ${data.tahunKuota}: '
-                  '${g.kuota?.sisa ?? '-'} hari',
+                  '${g.kuota?.sisa ?? '-'} hari'
+                  '${g.hariDitandai > 0 ? '\nDitandai admin tanpa pengajuan: ${g.hariDitandai} hari' : ''}',
                   style: const TextStyle(fontSize: 11.5),
                 ),
                 trailing: Text(

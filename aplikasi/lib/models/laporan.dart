@@ -338,6 +338,10 @@ class RingkasanCutiGuru {
     this.hariSakit = 0,
     this.jumlahPengajuan = 0,
     this.kuota,
+    this.ditandaiIzin = 0,
+    this.ditandaiSakit = 0,
+    this.ditandaiCuti = 0,
+    this.hariDitandai = 0,
   });
 
   final int idPengguna;
@@ -354,21 +358,85 @@ class RingkasanCutiGuru {
   /// Kuota cuti tahun tanggal akhir periode.
   final KuotaCuti? kuota;
 
+  /// Hari yang DITANDAI ADMIN izin/sakit/cuti di Monitoring Absensi tanpa
+  /// pengajuan yang disetujui (hanya informasi, bukan hari resmi).
+  final int ditandaiIzin;
+  final int ditandaiSakit;
+  final int ditandaiCuti;
+
+  /// Jumlah tanggal berbeda yang ditandai admin.
+  final int hariDitandai;
+
   int get totalHari => hariCuti + hariIzin + hariSakit;
 
-  factory RingkasanCutiGuru.fromJson(Map<String, dynamic> json) =>
-      RingkasanCutiGuru(
-        idPengguna: _angka(json['id_pengguna']),
+  factory RingkasanCutiGuru.fromJson(Map<String, dynamic> json) {
+    final tanda = (json['ditandai_admin'] as Map?) ?? const {};
+    return RingkasanCutiGuru(
+      idPengguna: _angka(json['id_pengguna']),
+      nomorInduk: json['nomor_induk'].toString(),
+      namaTampil: json['nama_tampil'].toString(),
+      unit: json['unit']?.toString(),
+      hariCuti: _angka(json['hari_cuti']),
+      hariIzin: _angka(json['hari_izin']),
+      hariSakit: _angka(json['hari_sakit']),
+      jumlahPengajuan: _angka(json['jumlah_pengajuan']),
+      kuota: json['kuota'] == null
+          ? null
+          : KuotaCuti.fromJson(json['kuota'] as Map<String, dynamic>),
+      ditandaiIzin: _angka(tanda['izin']),
+      ditandaiSakit: _angka(tanda['sakit']),
+      ditandaiCuti: _angka(tanda['cuti']),
+      hariDitandai: _angka(tanda['hari']),
+    );
+  }
+}
+
+/// Satu mapel yang ditandai admin izin/sakit/cuti di Monitoring Absensi
+/// pada tanggal yang tidak punya pengajuan disetujui.
+class TandaAdminLaporan {
+  const TandaAdminLaporan({
+    required this.tanggal,
+    required this.nomorInduk,
+    required this.namaTampil,
+    required this.unit,
+    required this.kelas,
+    required this.mataPelajaran,
+    required this.jamMulai,
+    required this.jamSelesai,
+    required this.status,
+    this.keterangan,
+    this.ditandaiOleh,
+  });
+
+  final DateTime tanggal;
+  final String nomorInduk;
+  final String namaTampil;
+  final String unit;
+  final String kelas;
+  final String mataPelajaran;
+  final String jamMulai;
+  final String jamSelesai;
+
+  /// izin, sakit, atau cuti
+  final String status;
+  final String? keterangan;
+  final String? ditandaiOleh;
+
+  String get statusTampil => DetailAbsenLaporan.labelStatus[status] ?? status;
+
+  factory TandaAdminLaporan.fromJson(Map<String, dynamic> json) =>
+      TandaAdminLaporan(
+        tanggal: DateTime.parse(json['tanggal'].toString()),
         nomorInduk: json['nomor_induk'].toString(),
         namaTampil: json['nama_tampil'].toString(),
-        unit: json['unit']?.toString(),
-        hariCuti: _angka(json['hari_cuti']),
-        hariIzin: _angka(json['hari_izin']),
-        hariSakit: _angka(json['hari_sakit']),
-        jumlahPengajuan: _angka(json['jumlah_pengajuan']),
-        kuota: json['kuota'] == null
-            ? null
-            : KuotaCuti.fromJson(json['kuota'] as Map<String, dynamic>),
+        unit: json['unit'].toString(),
+        kelas: json['kelas'].toString(),
+        mataPelajaran: json['mata_pelajaran'].toString(),
+        jamMulai: json['jam_mulai'].toString(),
+        jamSelesai: json['jam_selesai'].toString(),
+        status: json['status'].toString(),
+        keterangan: json['keterangan']?.toString(),
+        ditandaiOleh: json['ditandai_oleh']?.toString(),
       );
 }
 
@@ -394,9 +462,13 @@ class LaporanCuti extends LaporanDasar {
     this.jumlahMenunggu = 0,
     this.jumlahDisetujui = 0,
     this.jumlahDitolak = 0,
+    this.ditandaiAdmin = const [],
   });
 
   final List<PengajuanLaporan> pengajuan;
+
+  /// Mapel yang ditandai admin tanpa pengajuan (per mapel, urut tanggal).
+  final List<TandaAdminLaporan> ditandaiAdmin;
   final List<RingkasanCutiGuru> guru;
   final int tahunKuota;
   final int jumlahMenunggu;
@@ -407,6 +479,7 @@ class LaporanCuti extends LaporanDasar {
   int get totalHariCuti => guru.fold(0, (n, g) => n + g.hariCuti);
   int get totalHariIzin => guru.fold(0, (n, g) => n + g.hariIzin);
   int get totalHariSakit => guru.fold(0, (n, g) => n + g.hariSakit);
+  int get totalHariDitandai => guru.fold(0, (n, g) => n + g.hariDitandai);
 
   factory LaporanCuti.fromJson(
     Map<String, dynamic> json,
@@ -436,6 +509,10 @@ class LaporanCuti extends LaporanDasar {
       jumlahMenunggu: _angka(jumlah['menunggu']),
       jumlahDisetujui: _angka(jumlah['disetujui']),
       jumlahDitolak: _angka(jumlah['ditolak']),
+      ditandaiAdmin: [
+        for (final t in (json['ditandai_admin'] as List?) ?? const [])
+          TandaAdminLaporan.fromJson(t as Map<String, dynamic>),
+      ],
     );
   }
 }

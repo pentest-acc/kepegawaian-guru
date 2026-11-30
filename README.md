@@ -33,6 +33,8 @@ Dikerjakan bertahap, mulai dari dasar seperti programmer pada umumnya.
   - **PDF** (A4 mendatar, siap cetak): kop surat dengan **logo Yayasan**, judul, periode, kotak ringkasan, tabel per guru, keterangan, dan kolom **tanda tangan** (Kepala Sekolah & admin pembuat).
   - **Excel (.xlsx)**: lembar **Rekap Kehadiran** + **Detail Absensi** (setiap mapel per tanggal: jam absen, status, menit terlambat, lokasi). Angka tersimpan sebagai angka, jadi bisa langsung dijumlah/diurutkan/dibuat grafik.
 - **Laporan Cuti, Izin & Sakit**: ringkasan per guru (hari cuti/izin/sakit yang **disetujui** di dalam periode + kuota cuti tahunan) dan daftar semua pengajuan (status, diproses oleh, catatan admin).
+  - Kolom **Ditandai Admin\***: hari ketika admin menandai izin/sakit/cuti di **Monitoring Absensi** padahal guru **tidak punya pengajuan yang disetujui** pada tanggal itu, beserta rinciannya (bagian C di PDF, lembar *Ditandai Admin* di Excel). Angka ini hanya informasi untuk ditindaklanjuti (mis. meminta pengajuan susulan / surat dokter): **tidak memotong kuota** dan **tidak dihitung sebagai hari resmi**. Tanggal yang sudah punya pengajuan disetujui tidak dihitung lagi, jadi tidak ada hitungan ganda.
+  - Tanda dari admin per mapel tetap tercatat juga di laporan **Kehadiran Guru** (kolom Izin/Sakit/Cuti per mapel).
 - File tersimpan dengan nama otomatis, mis. `laporan-kehadiran-guru_2026-11_semua-unit.pdf`.
   - Di **Chrome (laptop/HP)** file langsung masuk ke folder **Unduhan (Downloads)**.
   - Di **aplikasi Android** muncul menu **bagikan**: pilih *Simpan ke File/Drive*, atau kirim lewat WhatsApp/email.

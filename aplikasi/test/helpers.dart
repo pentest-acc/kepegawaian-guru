@@ -14,8 +14,10 @@ import 'package:kepegawaian_guru/services/dashboard_service.dart';
 import 'package:kepegawaian_guru/services/guru_service.dart';
 import 'package:kepegawaian_guru/services/info_service.dart';
 import 'package:kepegawaian_guru/services/jadwal_service.dart';
+import 'package:kepegawaian_guru/services/laporan_service.dart';
 import 'package:kepegawaian_guru/services/pemilih_berkas.dart';
 import 'package:kepegawaian_guru/services/pemilih_foto.dart';
+import 'package:kepegawaian_guru/services/penyimpan_berkas.dart';
 import 'package:kepegawaian_guru/services/perangkat_absen.dart';
 import 'package:kepegawaian_guru/services/profil_service.dart';
 import 'package:kepegawaian_guru/services/session_service.dart';
@@ -715,5 +717,178 @@ class PemilihBerkasPalsu extends PemilihBerkas {
   Future<BerkasTerpilih?> ambil({required List<String> ekstensi}) async {
     diminta.add(ekstensi);
     return BerkasTerpilih(bytes: Uint8List(ukuran), namaFile: namaFile);
+  }
+}
+
+// =============================== Laporan (Sesi 9) ==========================
+
+LaporanService buatLaporanPalsu(
+  Future<http.Response> Function(http.Request request) server,
+) => LaporanService(api: _apiPalsu(server));
+
+Map<String, dynamic> _rekapGuru(
+  int id,
+  String nama,
+  String niy,
+  String unit, {
+  int hadir = 20,
+  int terlambat = 2,
+  int izin = 1,
+  int sakit = 0,
+  int tidak = 2,
+}) {
+  final wajib = hadir + terlambat + tidak;
+  return {
+    'id_pengguna': id,
+    'nomor_induk': niy,
+    'nama_tampil': nama,
+    'unit': unit,
+    'jabatan': 'Guru Kelas',
+    'status_akun': 'aktif',
+    'hari_mengajar': 18,
+    'mapel_wajib': wajib,
+    'hadir': hadir,
+    'terlambat': terlambat,
+    'izin': izin,
+    'sakit': sakit,
+    'cuti': 0,
+    'tidak_absen': tidak,
+    'alpa': 0,
+    'menit_terlambat': terlambat * 12,
+    'menit_mengajar': (hadir + terlambat) * 80,
+    'persen_hadir': ((hadir + terlambat) * 1000 / wajib).round() / 10,
+  };
+}
+
+/// Contoh data `admin/laporan/kehadiran.php` (November 2026).
+Map<String, dynamic> jsonLaporanKehadiranContoh({String? unit}) => {
+  'periode': {'dari': '2026-11-01', 'sampai': '2026-11-30'},
+  'unit': unit,
+  'yayasan': {
+    'nama': 'Yayasan Tiara Harapan Jaya',
+    'alamat':
+        'PUP Sektor V Blok O2 No. 1-5, Kel. Bahagia, Kec. Babelan, '
+        'Kab. Bekasi',
+  },
+  'dibuat_pada': '2026-11-26 11:05:00',
+  'dibuat_oleh': 'Admin Yayasan',
+  'toleransi_menit': 15,
+  'guru': [
+    _rekapGuru(2, 'Guru Contoh, S.Pd.', '12345678910', 'SD'),
+    _rekapGuru(
+      3,
+      'Siti Rahmawati, S.Pd.',
+      '12345678911',
+      'TK',
+      hadir: 9,
+      tidak: 5,
+      sakit: 2,
+    ),
+  ],
+  'total': {
+    ..._rekapGuru(
+      0,
+      '',
+      '',
+      '',
+      hadir: 29,
+      terlambat: 4,
+      izin: 1,
+      sakit: 2,
+      tidak: 7,
+    ),
+    'id_pengguna': null,
+    'jumlah_guru': 2,
+  },
+  'detail': [
+    {
+      'tanggal': '2026-11-02',
+      'hari': 'Senin',
+      'id_pengguna': 2,
+      'nomor_induk': '12345678910',
+      'nama_tampil': 'Guru Contoh, S.Pd.',
+      'unit': 'SD',
+      'kelas': '3B',
+      'mata_pelajaran': 'Bahasa Indonesia',
+      'jam_mulai': '07:30',
+      'jam_selesai': '09:00',
+      'status': 'terlambat',
+      'jam_absen': '07:52',
+      'menit_terlambat': 22,
+      'lokasi': 'Gedung SD',
+      'jarak': 12,
+      'keterangan': null,
+    },
+    {
+      'tanggal': '2026-11-03',
+      'hari': 'Selasa',
+      'id_pengguna': 3,
+      'nomor_induk': '12345678911',
+      'nama_tampil': 'Siti Rahmawati, S.Pd.',
+      'unit': 'TK',
+      'kelas': 'TK A',
+      'mata_pelajaran': 'Pembelajaran Tematik',
+      'jam_mulai': '07:30',
+      'jam_selesai': '10:00',
+      'status': 'tidak_absen',
+      'jam_absen': null,
+      'menit_terlambat': 0,
+      'lokasi': null,
+      'jarak': null,
+      'keterangan': null,
+    },
+  ],
+};
+
+/// Contoh data `admin/laporan/cuti.php` (November 2026).
+Map<String, dynamic> jsonLaporanCutiContoh() => {
+  'periode': {'dari': '2026-11-01', 'sampai': '2026-11-30'},
+  'unit': null,
+  'yayasan': {'nama': 'Yayasan Tiara Harapan Jaya', 'alamat': null},
+  'dibuat_pada': '2026-11-26 11:05:00',
+  'dibuat_oleh': 'Admin Yayasan',
+  'tahun_kuota': 2026,
+  'pengajuan': [
+    {
+      ...jsonCutiContoh(
+        id: 5,
+        jenis: 'izin',
+        mulai: '2026-11-20',
+        selesai: '2026-11-20',
+        jumlahHari: 1,
+        alasan: 'Mengantar orang tua kontrol ke rumah sakit.',
+        status: 'disetujui',
+        catatan: 'Semoga lancar.',
+        denganGuru: true,
+      ),
+      'hari_dalam_periode': 1,
+    },
+    {...jsonCutiContoh(id: 6, denganGuru: true), 'hari_dalam_periode': 0},
+  ],
+  'guru': [
+    {
+      'id_pengguna': 2,
+      'nomor_induk': '12345678910',
+      'nama_tampil': 'Guru Contoh, S.Pd.',
+      'unit': 'SD',
+      'status_akun': 'aktif',
+      'hari_cuti': 0,
+      'hari_izin': 1,
+      'hari_sakit': 0,
+      'jumlah_pengajuan': 2,
+      'kuota': jsonKuotaContoh(),
+    },
+  ],
+  'jumlah': {'semua': 2, 'menunggu': 1, 'disetujui': 1, 'ditolak': 0},
+};
+
+/// Penyimpan file palsu: mencatat file yang "diunduh".
+class PenyimpanBerkasPalsu extends PenyimpanBerkas {
+  final List<(Uint8List, String, String)> tersimpan = [];
+
+  @override
+  Future<String> simpan(Uint8List bytes, String namaFile, String mime) async {
+    tersimpan.add((bytes, namaFile, mime));
+    return '$namaFile diunduh.';
   }
 }

@@ -17,6 +17,7 @@ backend/
 │   ├── auth.php       # buat token, cek login (wajib_login), dll.
 │   ├── info.php       # query & format info kegiatan, hapus otomatis 2 hari setelah kegiatan, simpan lampiran
 │   ├── guru.php       # menu Data Guru: validasi tambah/ubah guru, kata sandi acak
+│   ├── laporan.php    # riwayat per tanggal (dipakai juga absen/riwayat.php) & rekap kehadiran untuk Laporan
 │   ├── jadwal.php     # daftar hari/unit, urutan & format data jadwal mengajar (+ gedung)
 │   ├── absen.php      # aturan absen per mapel: status terlambat, libur, jarak GPS, simpan foto
 │   ├── cuti.php       # aturan cuti/izin/sakit: hari kerja, kuota, bertumpuk, lampiran
@@ -62,6 +63,9 @@ backend/
 │       │   ├── simpan.php      # tambah / ubah guru (+ kata sandi awal)
 │       │   ├── status.php      # aktifkan / nonaktifkan akun
 │       │   └── reset_sandi.php # buat kata sandi baru
+│       ├── laporan/       # menu Laporan (data untuk PDF & Excel di aplikasi)
+│       │   ├── kehadiran.php # rekap kehadiran per guru + detail per mapel
+│       │   └── cuti.php      # pengajuan cuti/izin/sakit + ringkasan per guru
 │       ├── info/          # menu Kelola Info Kegiatan
 │       │   ├── daftar.php # semua info (terbit & draf) + waktu hapus otomatis
 │       │   ├── simpan.php # tambah / ubah (+ lampiran file)
@@ -131,6 +135,8 @@ Alamat dasar (Laragon/XAMPP): `http://localhost/kepegawaian-guru/backend/api`
 | POST | `/admin/guru/simpan.php` | Admin | Tambah guru, atau ubah jika mengirim `id_pengguna` (lihat contoh di bawah) |
 | POST | `/admin/guru/status.php` | Admin | `{"id_pengguna": 3, "status": "nonaktif"}` — nonaktif = langsung keluar dari semua perangkat & tidak bisa login |
 | POST | `/admin/guru/reset_sandi.php` | Admin | `{"id_pengguna": 3}` → `sandi_baru` (kata sandi acak, tampilkan sekali); semua perangkat guru dikeluarkan & kunci login dibuka |
+| GET | `/admin/laporan/kehadiran.php?dari=2026-11-01&sampai=2026-11-30` | Admin | Laporan rekap kehadiran guru (lihat penjelasan di bawah). `unit` opsional |
+| GET | `/admin/laporan/cuti.php?dari=2026-11-01&sampai=2026-11-30` | Admin | Laporan cuti/izin/sakit: daftar pengajuan + ringkasan per guru. `unit` opsional |
 | GET | `/admin/info/daftar.php` | Admin | Kelola Info: semua info termasuk draf. `status` (`semua`/`terbit`/`draf`), `cari` — opsional. Berisi `waktu_hapus`, `jumlah_penting`, `baru_dihapus` |
 | POST | `/admin/info/simpan.php` | Admin | Tambah / ubah info (multipart, lihat contoh di bawah) |
 | POST | `/admin/info/hapus.php` | Admin | `{"id_info": 3}` — hapus info + file lampirannya |
@@ -292,6 +298,25 @@ Agar info lama tidak menumpuk, info dengan `hapus_otomatis = 1` (bawaan) **dihap
 - Saat menambah, `kata_sandi` kosong = dibuat otomatis (8 huruf/angka yang mudah dibaca) dan dikirim balik sebagai `data.sandi_awal` (**hanya sekali**). Jika admin mengisi kata sandi sendiri, `sandi_awal` bernilai `null`.
 - `409` jika NIY/email sudah dipakai akun lain; `422` jika isian tidak valid (`data.kesalahan` per kolom).
 - Guru tidak dihapus agar riwayat absen & cuti tetap utuh; cukup dinonaktifkan lewat `admin/guru/status.php`.
+
+### Laporan (Sesi 9)
+
+File PDF & Excel **dibuat di aplikasi** (paket `pdf` & `excel`); backend hanya menyediakan datanya.
+
+`GET /admin/laporan/kehadiran.php?dari=YYYY-MM-DD&sampai=YYYY-MM-DD&unit=SD`
+
+- Periode maks. 1 tahun, `dari` ≤ `sampai`; `unit` opsional (KB/TK/SD). Salah format → `422`.
+- `guru[]`: per guru — `hari_mengajar`, `mapel_wajib`, `hadir`, `terlambat`, `izin`, `sakit`, `cuti`, `tidak_absen`, `alpa`, `menit_terlambat`, `menit_mengajar`, `persen_hadir`. Guru nonaktif hanya ikut jika punya data di periode itu.
+- `total`: jumlah semua guru (+ `jumlah_guru`, `persen_hadir`).
+- `detail[]`: setiap mapel per tanggal (status, jam absen, menit terlambat, lokasi, jarak, keterangan) untuk lembar Excel "Detail Absensi".
+- `yayasan` (nama & alamat untuk kop), `dibuat_pada`, `dibuat_oleh`, `toleransi_menit`.
+- Aturan hitung **sama dengan kalender Riwayat Absen** (fungsi `hari_riwayat_guru()` di `core/laporan.php` dipakai keduanya): mapel dari jadwal yang sudah ada pada tanggal itu; Minggu & hari libur tidak dihitung; tanpa absen pada hari cuti/izin/sakit yang disetujui = cuti/izin/sakit; tanpa absen setelah jam pelajaran lewat = `tidak_absen`; mapel yang belum selesai tidak dihitung. `persen_hadir = (hadir + terlambat) / (hadir + terlambat + tidak_absen + alpa) × 100`.
+
+`GET /admin/laporan/cuti.php?dari=...&sampai=...&unit=...`
+
+- `pengajuan[]`: semua pengajuan yang tanggalnya beririsan dengan periode (format sama dengan `admin/cuti/daftar.php`) + `hari_dalam_periode` (hari kerja di dalam periode).
+- `guru[]`: per guru — `hari_cuti`, `hari_izin`, `hari_sakit` (hanya yang **disetujui**, di dalam periode), `jumlah_pengajuan`, `kuota` (kuota cuti tahun `tahun_kuota` = tahun tanggal akhir periode).
+- `jumlah`: jumlah pengajuan per status (`semua`, `menunggu`, `disetujui`, `ditolak`).
 
 ### GET `/admin/dashboard.php`
 

@@ -12,10 +12,11 @@ import '../../services/dashboard_service.dart';
 import '../../services/guru_service.dart';
 import '../../services/info_service.dart';
 import '../../services/jadwal_service.dart';
+import '../../services/laporan_service.dart';
 import '../../services/pemilih_berkas.dart';
+import '../../services/penyimpan_berkas.dart';
 import '../../services/profil_service.dart';
 import '../../utils/format_tanggal.dart';
-import '../../utils/pesan.dart';
 import '../../widgets/avatar_pengguna.dart';
 import '../../widgets/loading_overlay.dart';
 import '../akun/profil_screen.dart';
@@ -23,6 +24,7 @@ import 'admin_lokasi_absen_screen.dart';
 import 'admin_pilih_guru_screen.dart';
 import 'data_guru_screen.dart';
 import 'kelola_info_screen.dart';
+import 'laporan_screen.dart';
 import 'monitoring_absensi_screen.dart';
 import 'pengaturan_sistem_screen.dart';
 import 'persetujuan_cuti_screen.dart';
@@ -41,7 +43,7 @@ enum MenuAdmin {
   cuti('Persetujuan Cuti', Icons.approval_rounded, Color(0xFFE5484D)),
   lokasi('Lokasi Absen', Icons.add_location_alt_rounded, Color(0xFFB7791F)),
   pengaturan('Pengaturan Sistem', Icons.tune_rounded, Color(0xFF475569)),
-  laporan('Laporan', Icons.print_rounded, Color(0xFF94A3B8));
+  laporan('Laporan', Icons.print_rounded, Color(0xFFDB2777));
 
   const MenuAdmin(this.nama, this.ikon, this.warna);
 
@@ -65,6 +67,8 @@ class DashboardAdminScreen extends StatefulWidget {
     this.absenService,
     this.jadwalService,
     this.pemilihBerkas,
+    this.laporanService,
+    this.penyimpanBerkas,
   });
 
   final Pengguna pengguna;
@@ -77,6 +81,8 @@ class DashboardAdminScreen extends StatefulWidget {
   final AbsenService? absenService;
   final JadwalService? jadwalService;
   final PemilihBerkas? pemilihBerkas;
+  final LaporanService? laporanService;
+  final PenyimpanBerkas? penyimpanBerkas;
 
   @override
   State<DashboardAdminScreen> createState() => _DashboardAdminScreenState();
@@ -135,7 +141,7 @@ class _DashboardAdminScreenState extends State<DashboardAdminScreen> {
     );
   }
 
-  Widget? _halaman(MenuAdmin menu) => switch (menu) {
+  Widget _halaman(MenuAdmin menu) => switch (menu) {
     MenuAdmin.dataGuru => DataGuruScreen(
       guruService: widget.guruService,
       profilService: _profil,
@@ -168,18 +174,14 @@ class _DashboardAdminScreenState extends State<DashboardAdminScreen> {
     MenuAdmin.pengaturan => PengaturanSistemScreen(
       absenService: widget.absenService,
     ),
-    MenuAdmin.laporan => null,
+    MenuAdmin.laporan => LaporanScreen(
+      laporanService: widget.laporanService,
+      penyimpanBerkas: widget.penyimpanBerkas,
+    ),
   };
 
   Future<void> _buka(MenuAdmin menu) async {
     final halaman = _halaman(menu);
-    if (halaman == null) {
-      tampilkanPesan(
-        context,
-        'Laporan PDF/Excel sedang disiapkan untuk pembaruan berikutnya.',
-      );
-      return;
-    }
     await Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => halaman));
@@ -201,7 +203,7 @@ class _DashboardAdminScreenState extends State<DashboardAdminScreen> {
     return switch (menu) {
       MenuAdmin.dataGuru when data != null => '${data.guruAktif} guru aktif',
       MenuAdmin.kelolaInfo when data != null => '${data.infoTerbit} info',
-      MenuAdmin.laporan => 'Segera',
+      MenuAdmin.laporan => 'PDF & Excel',
       _ => null,
     };
   }
@@ -737,7 +739,6 @@ class _TombolMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final segera = menu == MenuAdmin.laporan;
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(16),
@@ -760,7 +761,7 @@ class _TombolMenu extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: menu.warna.withValues(alpha: segera ? 0.08 : 0.12),
+                    color: menu.warna.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(menu.ikon, color: menu.warna, size: 24),
@@ -777,7 +778,7 @@ class _TombolMenu extends StatelessWidget {
                     fontSize: 12,
                     height: 1.2,
                     fontWeight: FontWeight.w600,
-                    color: segera ? AppColors.teksAbu : AppColors.teks,
+                    color: AppColors.teks,
                   ),
                 ),
               ),

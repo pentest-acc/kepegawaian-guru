@@ -20,7 +20,25 @@ Dikerjakan bertahap, mulai dari dasar seperti programmer pada umumnya.
 | **6** | **Cuti / Izin / Sakit**: pengajuan dengan pratinjau hari kerja & mapel yang ditinggalkan, kuota cuti tahunan, lampiran foto surat dokter, status; admin **Persetujuan Cuti** & **Riwayat Absen Guru** | ✅ Selesai |
 | **7** | **Profil** (data pribadi & kontak, foto profil dari kamera/galeri, kelengkapan profil) & **Pengaturan** (ubah kata sandi, perangkat yang login, pengingat absen di Beranda, tentang aplikasi, keluar) — untuk guru & admin | ✅ Selesai |
 | **8** | **Halaman Admin**: Dashboard baru (kehadiran hari ini, mapel yang belum diabsen, guru cuti, menu), **Data Guru** (tambah/ubah, aktif/nonaktifkan, reset kata sandi, rekap kehadiran), **Kelola Info Kegiatan** (tambah/ubah/hapus, jam kegiatan, lampiran file, draf, **hapus otomatis 2 hari setelah kegiatan**) | ✅ Selesai |
-| 9 | **Laporan PDF/Excel** (rekap absensi & cuti per bulan/semester) | ⏳ Berikutnya |
+| **9** | **Laporan PDF/Excel** (admin): rekap kehadiran guru & laporan cuti/izin/sakit per bulan atau per semester, bisa disaring per unit; PDF siap cetak (kop + logo Yayasan, tanda tangan) dan Excel (rekap + rincian). **Logo Yayasan Tiara Harapan Jaya** yang benar | ✅ Selesai |
+
+### Yang baru di Sesi 9
+
+- **Laporan** (menu **Laporan** di Dashboard Admin) — pilih:
+  1. **Jenis**: **Kehadiran Guru** atau **Cuti, Izin & Sakit**.
+  2. **Periode**: **Per Bulan** atau **Per Semester** (Ganjil = Juli–Desember, Genap = Januari–Juni), geser dengan tombol **‹ ›**.
+  3. **Unit**: Semua, KB, TK, atau SD.
+  4. Pratinjau langsung tampil di layar, lalu tekan **Unduh PDF** atau **Unduh Excel**.
+- **Laporan Kehadiran Guru**: per guru — hari mengajar, mapel wajib, hadir, terlambat, izin, sakit, cuti, tidak hadir, jam mengajar, dan **persentase kehadiran**, beserta baris total. Perhitungannya **sama persis** dengan kalender Riwayat Absen (izin/sakit/cuti yang disetujui tidak mengurangi persentase).
+  - **PDF** (A4 mendatar, siap cetak): kop surat dengan **logo Yayasan**, judul, periode, kotak ringkasan, tabel per guru, keterangan, dan kolom **tanda tangan** (Kepala Sekolah & admin pembuat).
+  - **Excel (.xlsx)**: lembar **Rekap Kehadiran** + **Detail Absensi** (setiap mapel per tanggal: jam absen, status, menit terlambat, lokasi). Angka tersimpan sebagai angka, jadi bisa langsung dijumlah/diurutkan/dibuat grafik.
+- **Laporan Cuti, Izin & Sakit**: ringkasan per guru (hari cuti/izin/sakit yang **disetujui** di dalam periode + kuota cuti tahunan) dan daftar semua pengajuan (status, diproses oleh, catatan admin).
+- File tersimpan dengan nama otomatis, mis. `laporan-kehadiran-guru_2026-11_semua-unit.pdf`.
+  - Di **Chrome (laptop/HP)** file langsung masuk ke folder **Unduhan (Downloads)**.
+  - Di **aplikasi Android** muncul menu **bagikan**: pilih *Simpan ke File/Drive*, atau kirim lewat WhatsApp/email.
+- Contoh hasilnya ada di folder [`docs/contoh-laporan`](docs/contoh-laporan), dan screenshot semua halaman (versi terbaru) di [`docs/screenshot`](docs/screenshot).
+- **Logo** diganti dengan logo **Yayasan Tiara Harapan Jaya** yang benar (splash, login, Beranda, laporan PDF, ikon aplikasi Android & web).
+- Sesi 9 **tidak mengubah database**. Ada paket baru `pdf`, `excel`, `share_plus`, dan `web`, jadi `flutter pub get` wajib dijalankan lalu aplikasi di-**stop** dan dijalankan ulang.
 
 ### Yang baru di Sesi 8
 
@@ -156,7 +174,7 @@ kepegawaian-guru/
 ├── backend/      -> API PHP (lihat backend/README.md)
 ├── database/     -> file SQL + ERD & Kamus Data (lihat database/README.md)
 ├── docker/       -> resep Docker (backend PHP & aplikasi web)
-├── docs/         -> gambar panduan + screenshot semua halaman (docs/screenshot)
+├── docs/         -> gambar panduan, screenshot semua halaman (docs/screenshot), contoh laporan PDF & Excel (docs/contoh-laporan)
 ├── docker-compose.yml -> daftar layanan Docker (backend, MySQL, phpMyAdmin)
 └── .vscode/      -> konfigurasi tombol Run (F5) di VS Code
 ```
@@ -339,6 +357,8 @@ Mencoba Cuti / Izin:
 2. Logout, login sebagai **Admin** → angka "menunggu" muncul di menu **Persetujuan Cuti** → buka pengajuannya → **Setujui** atau **Tolak**.
 3. Login lagi sebagai guru: status berubah. Jika disetujui untuk hari ini, halaman **Absen** menampilkan "tidak perlu absen" dan **Riwayat Absen** menandai tanggalnya merah.
 
+Mencoba Laporan (Sesi 9): login sebagai **Admin** → menu **Laporan** → pilih jenis, periode, dan unit → lihat pratinjau → **Unduh PDF** / **Unduh Excel**. (Agar angkanya terisi, import dulu data contoh `database/contoh/riwayat_absen_contoh.sql` seperti pada bagian Riwayat Absen di atas.)
+
 Mencoba Halaman Admin (Sesi 8):
 
 1. Login sebagai **Admin** → lihat **Kehadiran Hari Ini** di Dashboard (pada hari Senin–Jumat yang ada jadwalnya).
@@ -366,6 +386,8 @@ flutter pub get
 > **Sesi 5 (Riwayat Absen), Sesi 6 (Cuti / Izin), dan Sesi 7 (Profil & Pengaturan) tidak mengubah database.** Sesi 6 menambah paket `image_picker` (untuk lampiran foto) dan **Sesi 8 menambah paket `file_picker`** (untuk lampiran info), jadi `flutter pub get` wajib dijalankan, lalu **stop** dan jalankan ulang aplikasi (hot reload tidak cukup).
 >
 > **Sesi 8 mengubah database** — jalankan pembaruan Sesi 8 di bawah (setelah Sesi 4c).
+>
+> **Sesi 9 (Laporan) tidak mengubah database**, tetapi menambah paket `pdf`, `excel`, `share_plus`, dan `web`: jalankan `flutter pub get`, lalu **stop** dan jalankan ulang aplikasi. Untuk Android, karena ikon aplikasi berganti, sebaiknya hapus (uninstall) dulu aplikasi lama di HP agar ikon baru langsung terlihat.
 
 ### Pembaruan database Sesi 8 — Kelola Info (wajib, cukup sekali)
 
@@ -501,7 +523,7 @@ Agar aplikasi bisa dipakai dari mana saja (bukan hanya satu Wi-Fi), backend + da
 
 Gambar ada di `aplikasi/assets/images/`:
 
-- `logo_yayasan.png` — logo Yayasan (splash, login, Beranda)
+- `logo_yayasan.png` — logo Yayasan Tiara Harapan Jaya (splash, login, Beranda, kop laporan PDF)
 - `header_sekolah.jpg` — foto bersama untuk latar header Login & Beranda
 
 Untuk mengganti, timpa file tersebut dengan gambar baru (nama file sama), **stop** aplikasi, lalu jalankan ulang (`flutter run`). Ikon aplikasi Android ada di `aplikasi/android/app/src/main/res/mipmap-*/ic_launcher.png` dan ikon web di `aplikasi/web/`.
@@ -550,6 +572,9 @@ flutter test
 | Kelola Info: "Lampiran gagal disimpan" | Folder `backend/uploads/lampiran` harus bisa ditulis Apache (di Linux: `chmod 777 backend/uploads/lampiran`). |
 | Kelola Info: "Kegiatan ini sudah lewat lebih dari 2 hari…" | Info dengan hapus otomatis akan langsung terhapus jika kegiatannya sudah lewat 2 hari. Periksa tanggalnya, atau matikan sakelar **Hapus otomatis** untuk info tersebut. |
 | Info kegiatan hilang sendiri | Itu fitur **hapus otomatis**: info dihapus 2 hari setelah tanggal & jam kegiatannya (tanpa jam = setelah pukul 23.59). Matikan **Hapus otomatis** pada info yang ingin disimpan lebih lama. |
+| Laporan: tombol **Unduh PDF/Excel** tidak bereaksi / *MissingPluginException* | Paket baru Sesi 9 belum terpasang: jalankan `flutter pub get`, lalu **stop** aplikasi dan jalankan ulang `flutter run`. |
+| Laporan: file tidak ditemukan setelah diunduh | Di Chrome, cek folder **Unduhan / Downloads** (atau ikon unduhan di pojok kanan atas Chrome). Di aplikasi Android, pilih tujuan penyimpanan di menu bagikan yang muncul (mis. *Files* / *Drive*). |
+| Laporan: persentase kehadiran rendah / banyak "tidak hadir" | Mapel yang tidak diabsen setelah jam pelajarannya lewat dihitung **tidak hadir**. Periksa di **Monitoring Absensi** / **Riwayat Absen Guru**; admin bisa menandai izin/sakit/cuti. Untuk presentasi, import data contoh `database/contoh/riwayat_absen_contoh.sql`. |
 | Guru tidak bisa login: "Akun Anda sedang dinonaktifkan" | Admin menonaktifkan akun itu. Aktifkan lagi di **Data Guru** → pilih guru → **Aktifkan Kembali**. |
 | Pengingat absen tidak muncul di Beranda | Pastikan **Pengaturan → Pengingat absen di Beranda** menyala, dan hari ini ada jadwal mengajar (bukan hari libur / cuti). Tarik layar Beranda ke bawah untuk memuat ulang. |
 | Cuti: "Sisa kuota cuti ... tinggal X hari" | Kuota tahun itu sudah terpakai / sedang diajukan. Admin bisa menambah kuota di **Pengaturan Sistem → Kuota cuti per tahun**, atau gunakan jenis **izin**. |

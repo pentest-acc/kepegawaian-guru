@@ -1,10 +1,10 @@
-# Screenshot Aplikasi (versi 0.8.0 — Sesi 8)
+# Screenshot Aplikasi (versi 0.9.0 — Sesi 9)
 
-Tangkapan layar semua halaman aplikasi **Sistem Informasi Kepegawaian Guru** versi terbaru, diambil dari aplikasi versi web dengan ukuran layar HP (390 × 844, resolusi 2x).
+Tangkapan layar semua halaman aplikasi **Sistem Informasi Kepegawaian Guru** versi terbaru (logo Yayasan Tiara Harapan Jaya + menu Laporan), diambil dari aplikasi versi web dengan ukuran layar HP (390 × 844, resolusi 2x).
 
 Data yang terlihat adalah **data contoh** (akun demo `@contoh.test`), dengan waktu diatur ke **Kamis, 26 November 2026** (halaman guru pukul 09.20, halaman admin pukul 11.05).
 
-Nama file: `nomor-urut-nama-halaman.png`, dikelompokkan per folder:
+Nama file: `nomor-urut-nama-halaman.png`, dikelompokkan per folder. Contoh file laporan PDF & Excel ada di folder [`../contoh-laporan`](../contoh-laporan).
 
 ## Umum (sebelum login) — folder `1-umum/`
 
@@ -68,3 +68,8 @@ Nama file: `nomor-urut-nama-halaman.png`, dikelompokkan per folder:
 | [`25-pengaturan-sistem.png`](3-admin/25-pengaturan-sistem.png) | Pengaturan sistem |
 | [`26-profil-admin.png`](3-admin/26-profil-admin.png) | Profil admin |
 | [`27-pengaturan-akun-admin.png`](3-admin/27-pengaturan-akun-admin.png) | Pengaturan akun admin |
+| [`28-laporan-kehadiran-per-bulan.png`](3-admin/28-laporan-kehadiran-per-bulan.png) | Laporan kehadiran per bulan |
+| [`29-laporan-unduh-pdf.png`](3-admin/29-laporan-unduh-pdf.png) | Laporan: PDF berhasil diunduh |
+| [`30-laporan-kehadiran-per-semester.png`](3-admin/30-laporan-kehadiran-per-semester.png) | Laporan kehadiran per semester |
+| [`31-laporan-cuti-izin-sakit.png`](3-admin/31-laporan-cuti-izin-sakit.png) | Laporan cuti izin sakit |
+| [`32-laporan-cuti-izin-sakit-bawah.png`](3-admin/32-laporan-cuti-izin-sakit-bawah.png) | Laporan cuti izin sakit bawah |

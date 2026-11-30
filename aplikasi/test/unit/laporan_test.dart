@@ -136,6 +136,23 @@ void main() {
       expect(data.pengajuan.first.hariDalamPeriode, 1);
       expect(data.totalHariIzin, 1);
       expect(data.guru.single.kuota!.sisa, 7);
+      // Ditandai admin tanpa pengajuan: terpisah dari hari resmi
+      expect(data.guru.single.hariSakit, 0);
+      expect(data.guru.single.ditandaiSakit, 1);
+      expect(data.guru.single.hariDitandai, 1);
+      expect(data.totalHariDitandai, 1);
+      expect(data.ditandaiAdmin, hasLength(2));
+      expect(data.ditandaiAdmin.first.statusTampil, 'Sakit');
+      expect(data.ditandaiAdmin.first.ditandaiOleh, 'Admin Yayasan');
+    });
+
+    test('tanda admin dikelompokkan per guru per hari', () {
+      final data = LaporanCuti.fromJson(jsonLaporanCutiContoh(), november);
+      final hari = kelompokTandaAdmin(data.ditandaiAdmin);
+      expect(hari, hasLength(1));
+      expect(hari.single.status, 'Sakit');
+      expect(hari.single.mapel, '07.30 Matematika (3A); 09.30 Matematika (3A)');
+      expect(hari.single.keterangan, 'Sakit, kabar dari wali kelas');
     });
   });
 
@@ -183,7 +200,28 @@ void main() {
 
     test('Excel cuti: ringkasan per guru & daftar pengajuan', () {
       final buku = xl.Excel.decodeBytes(buatExcelCuti(cuti));
-      expect(buku.tables.keys, ['Ringkasan per Guru', 'Daftar Pengajuan']);
+      expect(buku.tables.keys, [
+        'Ringkasan per Guru',
+        'Daftar Pengajuan',
+        'Ditandai Admin',
+      ]);
+      final tanda = buku.tables['Ditandai Admin']!;
+      expect(
+        tanda.rows
+            .where(
+              (r) => r.length > 8 && r[8]?.value == xl.TextCellValue('Sakit'),
+            )
+            .length,
+        2,
+      );
+      final ringkasan = buku.tables['Ringkasan per Guru']!;
+      final kepala = ringkasan.rows.firstWhere(
+        (r) => r.isNotEmpty && r.first?.value == xl.TextCellValue('No'),
+      );
+      expect(
+        kepala.last?.value,
+        xl.TextCellValue('Ditandai Admin: Total Hari*'),
+      );
       final daftar = buku.tables['Daftar Pengajuan']!;
       expect(
         daftar.rows.any(

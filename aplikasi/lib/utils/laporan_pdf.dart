@@ -509,6 +509,7 @@ Future<Uint8List> buatPdfCuti(LaporanCuti laporan, AsetLaporan aset) async {
           ('Hari cuti disetujui', '${laporan.totalHariCuti}'),
           ('Hari izin disetujui', '${laporan.totalHariIzin}'),
           ('Hari sakit disetujui', '${laporan.totalHariSakit}'),
+          ('Hari ditandai admin*', '${laporan.totalHariDitandai}'),
         ]),
         _subjudul(g, 'A. Ringkasan per Guru'),
         if (laporan.guru.isEmpty)
@@ -527,6 +528,7 @@ Future<Uint8List> buatPdfCuti(LaporanCuti laporan, AsetLaporan aset) async {
               'Kuota Cuti ${laporan.tahunKuota}',
               'Terpakai',
               'Sisa',
+              'Ditandai Admin* (hari)',
             ],
             lebar: const {
               0: pw.FixedColumnWidth(24),
@@ -539,8 +541,9 @@ Future<Uint8List> buatPdfCuti(LaporanCuti laporan, AsetLaporan aset) async {
               7: pw.FixedColumnWidth(72),
               8: pw.FixedColumnWidth(52),
               9: pw.FixedColumnWidth(40),
+              10: pw.FixedColumnWidth(78),
             },
-            rataTengah: const {0, 2, 3, 4, 5, 6, 7, 8, 9},
+            rataTengah: const {0, 2, 3, 4, 5, 6, 7, 8, 9, 10},
             baris: [
               for (var i = 0; i < laporan.guru.length; i++)
                 [
@@ -554,6 +557,7 @@ Future<Uint8List> buatPdfCuti(LaporanCuti laporan, AsetLaporan aset) async {
                   '${laporan.guru[i].kuota?.kuota ?? '-'}',
                   '${laporan.guru[i].kuota?.terpakai ?? '-'}',
                   '${laporan.guru[i].kuota?.sisa ?? '-'}',
+                  _rincianTanda(laporan.guru[i]),
                 ],
             ],
             barisTotal: [
@@ -567,6 +571,7 @@ Future<Uint8List> buatPdfCuti(LaporanCuti laporan, AsetLaporan aset) async {
               '',
               '',
               '',
+              '${laporan.totalHariDitandai}',
             ],
           ),
         _subjudul(g, 'B. Daftar Pengajuan'),
@@ -616,6 +621,50 @@ Future<Uint8List> buatPdfCuti(LaporanCuti laporan, AsetLaporan aset) async {
                 }(),
             ],
           ),
+        _subjudul(g, 'C. Ditandai Admin tanpa Pengajuan*'),
+        if (laporan.ditandaiAdmin.isEmpty)
+          _kosong(
+            g,
+            'Tidak ada izin / sakit / cuti yang ditandai admin tanpa '
+            'pengajuan pada periode ini.',
+          )
+        else
+          _tabel(
+            g,
+            judul: const [
+              'No',
+              'Guru',
+              'Tanggal',
+              'Status',
+              'Mapel yang ditandai',
+              'Keterangan',
+              'Ditandai oleh',
+            ],
+            lebar: const {
+              0: pw.FixedColumnWidth(24),
+              1: pw.FlexColumnWidth(2.6),
+              2: pw.FixedColumnWidth(78),
+              3: pw.FixedColumnWidth(48),
+              4: pw.FlexColumnWidth(3.2),
+              5: pw.FlexColumnWidth(3),
+              6: pw.FlexColumnWidth(1.8),
+            },
+            rataTengah: const {0, 3},
+            baris: [
+              for (final (i, t) in kelompokTandaAdmin(
+                laporan.ditandaiAdmin,
+              ).indexed)
+                [
+                  '${i + 1}',
+                  '${t.namaTampil}\nNIY ${t.nomorInduk}',
+                  tgl.format(t.tanggal),
+                  t.status,
+                  t.mapel,
+                  t.keterangan ?? '-',
+                  t.ditandaiOleh ?? '-',
+                ],
+            ],
+          ),
         // Keterangan & tanda tangan selalu satu halaman (tidak terpisah)
         pw.Inseparable(
           child: pw.Column(
@@ -628,6 +677,11 @@ Future<Uint8List> buatPdfCuti(LaporanCuti laporan, AsetLaporan aset) async {
                 'Cuti memotong kuota cuti tahunan; izin & sakit tidak. Kuota '
                     'dihitung per tahun ${laporan.tahunKuota} (sisa sudah dikurangi '
                     'pengajuan cuti yang masih menunggu).',
+                '*Ditandai admin = hari ketika admin menandai izin/sakit/cuti '
+                    'di Monitoring Absensi TANPA pengajuan yang disetujui. Hanya '
+                    'informasi untuk ditindaklanjuti (mis. pengajuan susulan / '
+                    'surat dokter): tidak memotong kuota dan tidak termasuk hari '
+                    'resmi di atas.',
               ]),
               _tandaTangan(g, laporan),
             ],
@@ -637,4 +691,68 @@ Future<Uint8List> buatPdfCuti(LaporanCuti laporan, AsetLaporan aset) async {
     ),
   );
   return doc.save();
+}
+
+/// "2 (S 2)" / "3 (I 1, S 2)": total hari ditandai admin + rincian per jenis.
+String _rincianTanda(RingkasanCutiGuru g) {
+  if (g.hariDitandai == 0) return '0';
+  final rincian = [
+    if (g.ditandaiIzin > 0) 'I ${g.ditandaiIzin}',
+    if (g.ditandaiSakit > 0) 'S ${g.ditandaiSakit}',
+    if (g.ditandaiCuti > 0) 'C ${g.ditandaiCuti}',
+  ].join(', ');
+  return '${g.hariDitandai} ($rincian)';
+}
+
+/// Tanda admin dikelompokkan per guru per tanggal (satu baris per hari).
+class TandaAdminPerHari {
+  const TandaAdminPerHari({
+    required this.tanggal,
+    required this.nomorInduk,
+    required this.namaTampil,
+    required this.status,
+    required this.mapel,
+    this.keterangan,
+    this.ditandaiOleh,
+  });
+
+  final DateTime tanggal;
+  final String nomorInduk;
+  final String namaTampil;
+
+  /// "Sakit" atau gabungan, mis. "Izin, Sakit".
+  final String status;
+
+  /// "07.30 Bahasa Indonesia (3B); 09.30 Matematika (3B)"
+  final String mapel;
+  final String? keterangan;
+  final String? ditandaiOleh;
+}
+
+List<TandaAdminPerHari> kelompokTandaAdmin(List<TandaAdminLaporan> daftar) {
+  final kelompok = <String, List<TandaAdminLaporan>>{};
+  for (final t in daftar) {
+    final kunci = '${t.nomorInduk}|${t.tanggal.toIso8601String()}';
+    kelompok.putIfAbsent(kunci, () => []).add(t);
+  }
+  return [
+    for (final isi in kelompok.values)
+      TandaAdminPerHari(
+        tanggal: isi.first.tanggal,
+        nomorInduk: isi.first.nomorInduk,
+        namaTampil: isi.first.namaTampil,
+        status: {for (final t in isi) t.statusTampil}.join(', '),
+        mapel: isi
+            .map(
+              (t) =>
+                  '${t.jamMulai.replaceAll(':', '.')} ${t.mataPelajaran} '
+                  '(${t.kelas})',
+            )
+            .join('; '),
+        keterangan: isi
+            .map((t) => t.keterangan)
+            .firstWhere((k) => k != null && k.isNotEmpty, orElse: () => null),
+        ditandaiOleh: isi.first.ditandaiOleh,
+      ),
+  ];
 }

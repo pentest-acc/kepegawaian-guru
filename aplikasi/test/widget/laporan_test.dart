@@ -126,6 +126,11 @@ void main() {
 
     expect(server.diminta.last.path, endsWith('admin/laporan/cuti.php'));
     expect(find.text('Hari disetujui per guru'), findsOneWidget);
+    expect(find.byKey(const Key('info-ditandai-admin')), findsOneWidget);
+    expect(
+      find.textContaining('Ditandai admin tanpa pengajuan: 1 hari'),
+      findsOneWidget,
+    );
     await tester.scrollUntilVisible(
       find.text('Daftar pengajuan'),
       300,
